@@ -91,6 +91,27 @@
       </aside>
     </section>
 
+    <!-- 4c. Task 1 model explainer video (60 s, narrated) -->
+    <section>
+      <p class="kicker">Task 1 &middot; How the model works &middot; 60 seconds</p>
+      <video controls preload="auto" poster="media/credit-model-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
+        <source src="media/credit-model-explainer.mp4" type="video/mp4">
+      </video>
+      <aside class="notes">
+        Narrated explainer, 60 seconds, audio on. Press play on the video; click it to pause.
+        Script: Every month, a bank watches thousands of loans and cards that are still being paid. The question:
+        which ones will be ninety days late within six months? Being late today is the strongest warning. But
+        nearly half of all defaults come from customers who are perfectly current today, so lateness alone can
+        never find them. So the model reads cash flow: smaller salary credits, more cash withdrawals, payments
+        below the amount due, and trouble on other accounts. Each hint is weak; together they add up. A boosted
+        trees model blends fifty-eight signals. Three hundred small decision trees each correct the mistakes of
+        the one before, producing an honest probability for every account. We test it honestly: train only on
+        months whose outcomes are known, score on months it never saw. Its score is zero point six five, against
+        zero point four three for lateness alone. Every account gets a risk probability and the reasons behind
+        it, mainly lateness, salary and balance. The bank can reach out early, before a late payment becomes a loss.
+      </aside>
+    </section>
+
     <!-- 5. Task 2 -->
     <section>
       <p class="kicker">Task 2 &middot; Fraud triage</p>
