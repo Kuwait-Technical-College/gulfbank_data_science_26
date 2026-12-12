@@ -1,0 +1,30 @@
+# Generated practice data -- recreate with: python simulation/generate_portfolio.py
+simulation/new_portfolio_release/
+simulation/answer_key/
+
+# Per-run outputs of the practice kit and portal
+simulation/gulfbank_ds_kit/work/*
+!simulation/gulfbank_ds_kit/work/.gitkeep
+simulation/gulfbank_ds_kit/handover/models/*.joblib
+simulation/portal/state/
+
+# Models trained by the solution notebook
+solution_task_2/artifacts/
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Editor and OS
+.vscode/
+.DS_Store
+
+# dashboard build dependencies (dist/app.js and data/fraud_data.js are committed)
+node_modules/
+
+# credit solution outputs (recreated by the notebook)
+solution_task_1/artifacts/
+
+# participant manual (not for the public repo)
+challenge_data/participant_manual_data_science_track.md
