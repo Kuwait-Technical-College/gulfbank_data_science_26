@@ -1,6 +1,7 @@
 // Gulf Bank Datathon 2026, Data Science Track: the presentation and the model dashboards.
 //   /               opens the dashboard overview
-//   /presentation   the presentation (reveal.js)
+//   /presentation   the 4-slide, 2-minute presentation (GSAP)
+//   /presentation/full   the long 24-slide version (reveal.js)
 //   /dashboard  overview of both models (React + MUI single-page app, src/)
 //   /fraud      Task 2, fraud triage
 //   /credit     Task 1, credit early warning
@@ -15,6 +16,7 @@ const express = require('express');
 
 const PUBLIC = path.join(__dirname, 'public');
 const REVEAL = path.dirname(require.resolve('reveal.js/package.json'));
+const GSAP = path.join(path.dirname(require.resolve('gsap/package.json')), 'dist');
 const YEAR = 60 * 60 * 24 * 365;
 
 const app = express();
@@ -55,6 +57,7 @@ app.use((req, res, next) => {
 });
 app.use('/vendor/reveal/dist', express.static(path.join(REVEAL, 'dist')));
 app.use('/vendor/reveal/plugin', express.static(path.join(REVEAL, 'plugin')));
+app.use('/vendor/gsap', express.static(GSAP));
 app.use(express.static(PUBLIC));
 
 // Pages always revalidate: they hold the versioned asset URLs, so a new deploy shows up on the next load.
@@ -64,6 +67,7 @@ const page = (view, locals) => (req, res) => {
 };
 app.get('/', (req, res) => res.redirect('/dashboard'));
 app.get('/presentation', page('presentation', { title: 'Gulf Bank Datathon 2026 - Data Science Track' }));
+app.get('/presentation/full', page('presentation-full', { title: 'Gulf Bank Datathon 2026 - full presentation' }));
 // The three dashboard routes share one React single-page app (views/app.ejs); the router in src/App.jsx picks the page.
 const SITE = 'Gulf Bank Datathon 2026';
 app.get('/dashboard', page('app', { title: `Overview | ${SITE}` }));

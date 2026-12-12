@@ -5,7 +5,8 @@ One Node.js server (Express + EJS) serves everything we show. The dashboards are
 | URL | What it is |
 |---|---|
 | `/` | Opens the dashboard overview |
-| `/presentation` | The **presentation** (reveal.js slides, with speaker notes and the three explainer videos). Press `S` for the speaker view |
+| `/presentation` | The **presentation**: 4 slides for a 2-minute talk (GSAP animations). Arrows, space or click to move, `1`-`4` to jump, `N` for speaker notes, `F` for fullscreen |
+| `/presentation/full` | The long 24-slide version (reveal.js, with the three explainer videos). Press `S` for the speaker view |
 | `/dashboard` | **Overview** of both models: headline scores, gain curves and the comparison with simple baselines |
 | `/fraud` | **Fraud triage** (Task 2): which payments the model sends for review |
 | `/credit` | **Credit early warning** (Task 1): which accounts the model puts on a watch list |
@@ -31,10 +32,9 @@ The server adds a content hash to every script, style and data URL (`?v=3fa91c2e
 
 ### The slides as one file
 
-`presentation/index.html` is generated from `views/presentation.ejs`. reveal.js, the styles, the font and every image are inlined, so it opens
-from disk (double-click it). The three explainer videos are too big to inline: they are linked from the public GitHub repository
-(`raw.githubusercontent.com/.../main/dashboard/public/media/*.mp4`), so the videos need an internet connection and the repository must stay public. The
-"Open the dashboard" buttons point to the hosted site. Set `VIDEO_BASE` or `LIVE_BASE` when running the build to use other locations.
+`presentation/index.html` is generated from `views/presentation.ejs`. GSAP, the styles, the slide script and both charts (as base64 images) are
+inlined, so it opens from disk (double-click it) and needs no internet, apart from the two "Open the dashboard" buttons in slide 2, which point to
+the hosted site. Set `LIVE_BASE` when running the build to use another address. The long deck (`/presentation/full`) is only served by the site.
 Edit the slides in `views/presentation.ejs` and rebuild; do not edit the generated file by hand.
 
 ## Folders
@@ -43,7 +43,7 @@ Edit the slides in `views/presentation.ejs` and rebuild; do not edit the generat
 dashboard/
   server.js         Express app: routes, gzip, caching, health check
   build.mjs         esbuild script behind `npm run build` and `npm run dev`
-  views/            EJS: presentation.ejs (slides), app.ejs (the shell of the React app), 404.ejs
+  views/            EJS: presentation.ejs (4 slides), presentation-full.ejs (24 slides), app.ejs (the shell of the React app), 404.ejs
   src/              React + MUI sources
     App.jsx, theme.js, data.js, format.js
     components/     Layout (top bar, side menu), KpiCard, Panel, GainChart, data grid, 3D canvas host ...
@@ -52,11 +52,11 @@ dashboard/
     three/          the shared 3D engine (Explorer.js) and the two scenes (fraudScene.js, creditScene.js)
   public/dist/      the bundle: app.js, app.css and the Inter font (built from src/, committed)
   public/data/      fraud_data.js and credit_data.js (written by the exporters in tools/)
-  public/css, js, media/   the slides (reveal.js is served from node_modules at /vendor/reveal/)
+  public/css, js, media/   the slides (GSAP and reveal.js are served from node_modules at /vendor/gsap/ and /vendor/reveal/)
   tools/            Python exporters that retrain the models and write public/data/
 ```
 
-React, MUI, three.js and esbuild are build-time (dev) dependencies. The server itself needs only `express`, `ejs`, `compression` and `reveal.js`.
+React, MUI, three.js and esbuild are build-time (dev) dependencies. The server itself needs only `express`, `ejs`, `compression`, `gsap` and `reveal.js`.
 
 ## Deploy on DigitalOcean
 
@@ -72,7 +72,7 @@ npm run build                                   # or skip it: the committed bund
 PORT=8080 NODE_ENV=production npm run server    # keep it running with pm2 or a systemd unit, and put nginx in front for HTTPS
 ```
 
-The three videos are about 64 MB in total and are only fetched when a visitor presses play (`preload="metadata"`, with range requests).
+On the long deck the three videos are about 64 MB in total and are only fetched when a visitor presses play (`preload="metadata"`, with range requests).
 
 ## Fraud triage: what you see
 
@@ -135,5 +135,5 @@ npm run build                              # only after changing dashboard/src (
 ```
 
 The exporters need the competition data in `simulation/gulfbank_ds_kit/data` and import `solution_task_2/fraud_pipeline.py` and `solution_task_1/credit_pipeline.py` (written by the two solution notebooks), so re-run them whenever a model changes.
-Slide and dashboard text quotes numbers from the exporters' output (`views/presentation.ejs`, the "About this chart" dialogs in `src/pages/`): update them too.
+Slide and dashboard text quotes numbers from the exporters' output (`views/presentation.ejs`, `views/presentation-full.ejs`, the "About this chart" dialogs in `src/pages/`): update them too.
 `node_modules/` is git-ignored; `public/dist/` and `public/data/` are committed so the site works straight after `npm install`.

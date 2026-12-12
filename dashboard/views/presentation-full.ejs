@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/vendor/reveal/dist/reveal.css">
+  <link rel="stylesheet" href="/vendor/reveal/dist/theme/white.css">
+  <link rel="stylesheet" href="<%= asset('css/presentation.css') %>">
+</head>
+<body>
+<div class="reveal">
+  <div class="slides">
+
+    <!-- 1. Title -->
+    <section>
+      <p class="kicker">Gulf Bank Datathon 2026 &middot; Data Science Track</p>
+      <h1>Two leaks, one data science team</h1>
+      <p class="muted">Credit early warning &amp; fraud triage</p>
+      <p><b>Anas Najaa &middot; Ali Nama &middot; Hoor Hassan</b></p>
+    </section>
+
+    <!-- 2. Business framing -->
+    <section>
+      <p class="kicker">The business side</p>
+      <h2>Where a bank loses money</h2>
+      <div class="cols">
+        <div class="card bad">
+          <h3>Leak 1: customers who stop paying</h3>
+          <p>Spot trouble <b>six months early</b>, so the bank can call, offer a payment plan or lower a limit before the loss.</p>
+        </div>
+        <div class="card bad">
+          <h3>Leak 2: fraud</h3>
+          <p>The fraud team can review only <b>0.5%</b> of card payments. Which ones save the most money?</p>
+        </div>
+      </div>
+      <aside class="notes">Judges are bankers: accurate, safe, explainable. Say that early.</aside>
+    </section>
+
+    <!-- 3. The data -->
+    <section>
+      <p class="kicker">The data</p>
+      <h2>How the files connect</h2>
+      <img class="diagram" src="/media/data-flow-diagram.png" alt="Data flow from raw files to the two models and their submissions">
+      <aside class="notes">
+        30,000 customers, 31,952 loans and cards, about 1.3M card payments. Credit has no label file, so we
+        build labels from the payment history. Fraud has labels up to 31 May 2026.
+      </aside>
+    </section>
+
+    <!-- 4. Task 1 -->
+    <section>
+      <p class="kicker">Task 1 &middot; Credit early warning</p>
+      <h2>Predict the chance an account hits 90+ days late</h2>
+      <ul>
+        <li class="fragment">No label file: we <b>build labels from the past</b></li>
+        <li class="fragment">Pick a past month-end, look six months ahead: did it default?</li>
+        <li class="fragment">Features use <b>only data up to that month-end</b></li>
+        <li class="fragment">Output must be an honest probability: 0.03 means about 3 in 100</li>
+      </ul>
+    </section>
+
+    <!-- 4b. Task 1 explainer video (30 s, narrated) -->
+    <section>
+      <p class="kicker">Task 1 &middot; In 30 seconds</p>
+      <video controls preload="metadata" poster="/media/credit-early-warning-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
+        <source src="/media/credit-early-warning-explainer.mp4" type="video/mp4">
+      </video>
+      <aside class="notes">
+        Narrated explainer, 30 seconds, audio on. Press play on the video; click it to pause.
+        Script: A loan rarely fails overnight. Months before a missed payment, the warning signs are already in
+        the data. Our model studies each account's last six months and predicts the chance it falls ninety days
+        behind within the next six. The result is an honest probability for every account, so the bank can call
+        early, offer a payment plan, and set aside the right amount before a loss happens.
+      </aside>
+    </section>
+
+    <!-- 4c. Task 1 model explainer video (60 s, narrated) -->
+    <section>
+      <p class="kicker">Task 1 &middot; How the model works &middot; 60 seconds</p>
+      <video controls preload="metadata" poster="/media/credit-model-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
+        <source src="/media/credit-model-explainer.mp4" type="video/mp4">
+      </video>
+      <aside class="notes">
+        Narrated explainer, 60 seconds, audio on. Press play on the video; click it to pause.
+        Script: Every month, a bank watches thousands of loans and cards that are still being paid. The question:
+        which ones will be ninety days late within six months? Being late today is the strongest warning. But
+        nearly half of all defaults come from customers who are perfectly current today, so lateness alone can
+        never find them. So the model reads cash flow: smaller salary credits, more cash withdrawals, payments
+        below the amount due, and trouble on other accounts. Each hint is weak; together they add up. A boosted
+        trees model blends fifty-eight signals. Three hundred small decision trees each correct the mistakes of
+        the one before, producing an honest probability for every account. We test it honestly: train only on
+        months whose outcomes are known, score on months it never saw. Its score is zero point six five, against
+        zero point four three for lateness alone. Every account gets a risk probability and the reasons behind
+        it, mainly lateness, salary and balance. The bank can reach out early, before a late payment becomes a loss.
+        Note for the presenter: the video was made before the final model. The final model has 78 features and averages
+        three boosted-trees models (three-fold score 0.654, check score 0.636); the story and the order of results are the same.
+      </aside>
+    </section>
+
+    <!-- 4d. Task 1: what the data says -->
+    <section>
+      <p class="kicker">Task 1 &middot; What the data says</p>
+      <h2>Late today is the strongest warning, but it misses half the defaults</h2>
+      <img class="fit" src="/media/credit-default-by-lateness.png" alt="Default rate by lateness band, where the defaults come from, and default rate by product and segment">
+      <p style="font-size: .8em;"><b>1.6%</b> of current accounts default, against <b>22%, 64% and 82%</b> of those 1-29, 30-59 and 60-89 days late.
+        Yet <b>47% of all defaults</b> come from accounts that were current at the snapshot.</p>
+      <aside class="notes">
+        Real competition data. Lateness alone can never find the 47% that are current today, so the customer's
+        cash flow and history are the only other place to look. Cards default a little more than loans, and
+        Mass-segment customers more than Priority.
+      </aside>
+    </section>
+
+    <!-- 4e. Task 1: what the model learns -->
+    <section>
+      <p class="kicker">Task 1 &middot; What the model learns</p>
+      <h2>Cash flow finds the accounts lateness cannot</h2>
+      <img class="fit" style="max-height: 400px;" src="/media/credit-feature-groups.png" alt="Which feature groups the final credit model leans on: cash flow first, then the customer as a whole, then roll rates">
+      <p style="font-size: .8em;">78 features in 12 groups, all looking only backwards. Shuffling the cash-flow group costs <b>0.143</b> of average precision, more than twice the next group (the customer as a whole, 0.065).
+        Among current accounts, future defaulters withdrew more cash, paid less than due more often and received a lower salary credit.</p>
+      <aside class="notes">
+        The chart shuffles one whole feature group at a time on the 30 November 2025 check and shows how much the ranking gets worse
+        (average precision). Cash flow carries the most. Two cautions to say out loud: lateness is carried by several groups at once
+        (lateness, roll rates, the customer's other accounts), so shuffling one group understates it; and the final model spreads its
+        trust over many overlapping features, so no single feature stands out (the largest single-feature drop is 0.015). That is why
+        we explain it by groups. The honest story for the judges: lateness today is the best single predictor, and the model adds the
+        customer's cash-flow stress, their other accounts and their payment habits to find accounts that are not late yet.
+      </aside>
+    </section>
+
+    <!-- 4f. Task 1: the evidence -->
+    <section>
+      <p class="kicker">Task 1 &middot; The evidence</p>
+      <h2>Every step had to beat a simple floor</h2>
+      <table>
+        <thead><tr><th>Approach</th><th>Score (mean of 3 honest folds)</th></tr></thead>
+        <tbody>
+          <tr><td>Default rate by lateness band</td><td>0.351</td></tr>
+          <tr><td>Boosted trees on lateness features only</td><td>0.433</td></tr>
+          <tr><td>Logistic regression, all features (easy-to-explain benchmark)</td><td>0.537</td></tr>
+          <tr><td>First model: 58 features, one boosted-trees model</td><td>0.650</td></tr>
+          <tr><td><b>Final model: 78 features, three boosted-trees models averaged</b></td><td><b>0.654</b></td></tr>
+        </tbody>
+      </table>
+      <p style="font-size: .8em;">On the original portfolio, scored the way the platform scores it (accounts alive on 30 Nov 2025, model trained only up to 31 May 2025):
+        <b>0.636</b> (ranking skill 0.659, loss error 0.114).</p>
+      <p class="muted" style="font-size: .7em;">The final model beats the first by 0.004, inside the noise of about &plusmn;0.011, so on ranking we call it a tie; its probabilities are better scaled (loss error 0.089 against 0.097). A snapshot only trains a validation month if its six-month outcome window is already over. Floors and benchmarks were measured on the first model's features.</p>
+      <aside class="notes">
+        Score combines ranking skill and loss error from the official scorer. The noise band is about plus or
+        minus 0.011 for the mean of three folds, so differences smaller than that are not real. The three folds of the final
+        model score 0.636, 0.674 and 0.652 (the first model: 0.631, 0.675 and 0.642). Even a perfect
+        model has a loss error of about 0.105 on a portfolio this size, so calibration has little left to give.
+        The real test is the future (June to November 2026): expect the board to run a little lower than this original-portfolio score.
+      </aside>
+    </section>
+
+    <!-- 4g. Task 1: the live dashboard -->
+    <section>
+      <p class="kicker">Task 1 &middot; See it live</p>
+      <h2>Which accounts the model puts on the watch list</h2>
+      <p>Every dot is a loan or card from 30 Nov 2025 that the model had never seen, with what really happened next.
+        The top 1,155 accounts (5%) catch <b>521 of 715 defaults</b>, against 378 for lateness alone. Of the 340 defaults that were current today, our model finds <b>155</b> and lateness finds only <b>3</b>.</p>
+      <p><a class="live" href="/credit" target="_blank" rel="noopener">Open the credit dashboard &rarr;</a></p>
+      <aside class="notes">
+        Opens the 3D dashboard in a new tab. Slide the watch-list size; switch the ranking to "lateness only" to see
+        the current accounts that it can never find. Numbers are exact over all 23,094 accounts of the snapshot.
+      </aside>
+    </section>
+
+    <!-- 5. Task 2 -->
+    <section>
+      <p class="kicker">Task 2 &middot; Fraud triage</p>
+      <h2>Rank by money saved, not only by fraud risk</h2>
+      <div class="cols">
+        <div class="card good">
+          <h3>Expected value</h3>
+          <p>score = P(fraud) &times; amount, because a 200 KWD fraud beats a 5 KWD one and each review costs 2 KWD</p>
+        </div>
+        <div class="card good">
+          <h3>Only the past</h3>
+          <p>Each payment is scored using that payment and <b>earlier</b> ones only, like a real-time decision</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5b. Task 2 explainer video (30 s, narrated) -->
+    <section>
+      <p class="kicker">Task 2 &middot; In 30 seconds</p>
+      <video controls preload="metadata" poster="/media/fraud-triage-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
+        <source src="/media/fraud-triage-explainer.mp4" type="video/mp4">
+      </video>
+      <aside class="notes">
+        Narrated explainer, 30 seconds, audio on. Press play on the video; click it to pause.
+        Script: The fraud team can review only half of one percent of card payments at two dinars each, so which
+        payments are really worth checking? We rank payments by chance of fraud times amount, using only what was
+        known at that moment: bursts of payments, new shops, and devices seen on other cards. That way a two
+        hundred dinar fraud outranks a five dinar one, and the team's few reviews save the most money, in real
+        time, as each payment arrives.
+      </aside>
+    </section>
+
+    <!-- 5c. Task 2: how a payment gets its score -->
+    <section>
+      <p class="kicker">Task 2 &middot; How a payment gets its score</p>
+      <h2>Signals a fraud analyst would recognise</h2>
+      <div class="cols" style="font-size: .8em;">
+        <div class="card good">
+          <h3>Unusual for this card</h3>
+          <p>Amount against the card's own history and limit; is this country, channel or kind of shop normal for this card?</p>
+        </div>
+        <div class="card good">
+          <h3>Sudden activity</h3>
+          <p>Payments in the last 10 minutes, hour and day; tiny test payments; a card used in another country hours ago</p>
+        </div>
+        <div class="card good">
+          <h3>Something new</h3>
+          <p>A new shop or country; a device that joined the card hours ago and is already busy; a device used on <b>other</b> cards</p>
+        </div>
+        <div class="card good">
+          <h3>Machine-like timing</h3>
+          <p>Payments at exactly the same minute and second on different days: people do not do that, scripts do</p>
+        </div>
+      </div>
+      <p style="font-size: .8em;">Boosted trees give P(fraud); we rank by <b>P &times; amount</b>. Three plain rules sit underneath as a safety net:
+        3+ payments within 10 minutes, 5+ within an hour, and 3+ tiny payments within an hour (card testing).</p>
+      <aside class="notes">
+        Raw IDs (account, merchant, device) are used only to group rows, never as model inputs. A pattern that never shows in the
+        labelled data cannot be learned, so the card-testing and spree patterns are plain rules, not model features.
+        Score squashing: value / (value + 1), row by row, which the manual allows. 68 model features in 9 groups; every one looks
+        only at strictly earlier payments (we test it by deleting later rows and shuffling the file).
+      </aside>
+    </section>
+
+    <!-- 5d. Task 2: what the model learns -->
+    <section>
+      <p class="kicker">Task 2 &middot; What the model learns</p>
+      <h2>Machine-like timing is the strongest new signal</h2>
+      <img class="fit" style="max-height: 430px;" src="/media/fraud-new-signals.png" alt="Fraud rate by feature bucket for the new signal groups: same minute and second, device age, tiny payments, card used in another country, usual country">
+      <p style="font-size: .75em;">Two or more earlier payments at the same minute and second within a week: <b>926 labelled payments, 99.9% are fraud</b>, covering 34% of all frauds.
+        A device that joined the card 1 to 24 hours ago: <b>26.6% fraud</b>, against 0.05% for devices older than 30 days.</p>
+      <aside class="notes">
+        Fraud rate in each bucket over all 781,503 labelled payments (2,716 frauds, overall rate 0.35%, the red dashed line); the
+        numbers above the bars are numbers of frauds. These groups came from reading the biggest frauds our first model missed.
+        The timing signal is a regularity: a script pays at the same minute and second on different days. It fires at a steady rate in
+        every month, including the months still to score, and it passes the leakage tests, but a data generator or a single fraud ring
+        could also produce it, so we say so openly and treat it as the first suspect on new data.
+      </aside>
+    </section>
+
+    <!-- 5e. Task 2: what matters most -->
+    <section>
+      <p class="kicker">Task 2 &middot; What matters most</p>
+      <h2>Take a group away and see what breaks</h2>
+      <img class="fit" style="max-height: 360px;" src="/media/fraud-group-ablation.png" alt="Loss in average precision and in score when each feature group is removed; machine-like timing costs by far the most">
+      <p style="font-size: .8em;">Removing the machine-like timing group costs <b>0.223</b> of average precision and <b>0.096</b> of score; every other group costs 0.015 of score or less.
+        That is a strength and a risk, so it is the first thing we re-check on new data.</p>
+      <aside class="notes">
+        Each bar retrains the small model without one group and averages five rolling monthly folds (train on the past, test the next month).
+        Permutation importance on the official check tells the same story: the model leans most on the same-minute-and-second count,
+        then on device age. Groups that add little on their own (peer baselines, repeat payment, cross-card devices) are kept because they
+        are cheap and sensible, not because the data proved them.
+      </aside>
+    </section>
+
+    <!-- 5f. Task 2: the evidence -->
+    <section>
+      <p class="kicker">Task 2 &middot; The evidence</p>
+      <h2>Every idea had to beat a simple floor</h2>
+      <img class="fit" style="max-height: 360px;" src="/media/fraud-vs-floors.png" alt="Score of each ranking idea on five rolling monthly folds: floors far below, probability times amount near 0.96">
+      <p style="font-size: .8em;">Five rolling monthly folds, each trained only on earlier months. Reviewing the biggest payments scores <b>0.16</b> and a busy-card rule <b>0.04</b>; our ranking scores <b>0.958</b> (0.955 with the safety-net rules), against 0.811 before the new signals.
+        The final model scores <b>0.950</b> on the official check (March to May 2026).</p>
+      <aside class="notes">
+        Left chart: the official budget (0.5% of payments); right chart: a tighter budget of 1.4 reviews per fraud, like the real day.
+        Grey bars are floors, blue bars are ideas, red dots are the individual folds. The four original rules cost 0.10 (0.860) because two of
+        them fire on many normal payments, which is why every rule is checked for precision. Probability only and probability times amount
+        are close here; we keep probability times amount because the scoring rewards KWD (the dashboard shows it saves more money).
+        The small model does the comparisons; the shipped model is a little larger (depth 6, 300 trees).
+      </aside>
+    </section>
+
+    <!-- 5g. Task 2: what we learned about the real data -->
+    <section>
+      <p class="kicker">Task 2 &middot; What we learned</p>
+      <h2>What the real data told us</h2>
+      <ul style="font-size: .8em;">
+        <li class="fragment"><b>Night matters:</b> about 25% of frauds happen between midnight and 6am, against about 3% of normal payments</li>
+        <li class="fragment"><b>Subscriptions are safe:</b> 0.3% of frauds repeat the same shop and amount, against 19% of normal payments, so repeats lower the score</li>
+        <li class="fragment"><b>Machine-like timing:</b> payments at the identical minute and second are fraud almost every time, at a steady rate in every month, including the months still to score</li>
+        <li class="fragment"><b>Rules:</b> a shared device (4.6% precise) and a big amount in a new country (7.4%) flagged too many normal payments and were dropped; a burst of payments (93% precise) and card testing (47%) stay</li>
+        <li class="fragment"><b>No cheating:</b> deleting later transactions or shuffling the rows changes no earlier score, and a deliberately leaky feature fails the same test</li>
+      </ul>
+      <p class="muted" style="font-size: .65em;">Practice-simulation scores are not shown: that fraud is much easier than the real thing.</p>
+      <aside class="notes">
+        Figures are from the real data. The later-transactions and shuffle tests are the same ones the organizers run in check_handover.py.
+        The machine-like timing signal fires on 7 to 16 payments per 10,000 in every month, labelled and still to score.
+        In our rehearsal on the first model, hiding a whole fraud type from training lowered the score on it (a large single payment 0.73 to 0.59,
+        bursts 0.81 to 0.76, device rings 0.92 to 0.84), which is why we keep a small, precise rule set instead of trusting the model alone.
+      </aside>
+    </section>
+
+    <!-- 5h. Task 2: the second portfolio -->
+    <section>
+      <p class="kicker">Task 2 &middot; The second portfolio</p>
+      <h2>A fraud our labels never showed</h2>
+      <div class="cols" style="font-size: .8em;">
+        <div class="card bad">
+          <h3>What we saw</h3>
+          <p>A card tapped typically <b>6 to 27 times</b> at different shops in about an hour and a half, 96% contactless, usually under 25 KWD. About <b>320 cards</b> show one such spree each.</p>
+        </div>
+        <div class="card good">
+          <h3>What we did</h3>
+          <p>One plain rule: a payment that follows 5 or more on the same card in the previous hour gets a minimum probability of 0.5. We never trained on the new portfolio.</p>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Per 10,000 payments to score</th><th>Original</th><th>New portfolio</th></tr></thead>
+        <tbody>
+          <tr><td>5+ payments in the previous hour</td><td>2.4</td><td><b>46.7</b></td></tr>
+          <tr><td>Machine-like timing (2+ repeats of the minute and second)</td><td>10.3</td><td>4.4</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size: .75em;">Fraud robustness score on the platform: about <b>0.48 before the rule, 0.679 after</b>. The rule costs 0.002 on the original check (0.952 to 0.950).</p>
+      <aside class="notes">
+        We studied the new portfolio's features (it has no labels) and compared how often each warning sign fires. Two things stand out:
+        the model's favourite signal, machine-like timing, fires less than half as often, and sprees of 5 or more payments in an hour fire
+        about twenty times as often. In the labelled original data that spree sign is rare and mostly normal (202 payments, 6.4% fraud), so the
+        model had nothing to learn from. The rule is the manual's own warning sign, "many payments in a short time", over an hour instead of
+        ten minutes. With it, spree payments in the 1,406-payment review list of the new portfolio went from 82 to 965. Honest limits: the first
+        five payments of a spree cannot be flagged, because only the past may be used; and the rule is a deliberate robustness trade, not a precise one.
+      </aside>
+    </section>
+
+    <!-- 5i. Task 2: the live dashboard -->
+    <section>
+      <p class="kicker">Task 2 &middot; See it live</p>
+      <h2>Which payments the fraud team reviews</h2>
+      <p>Every dot is a payment from March to May 2026 that the model had never seen. At the official budget of 1,341 reviews, ranking by <b>probability &times; amount</b> scores <b>0.950</b> and recovers 119,163 KWD of the 125,255 KWD of fraud,
+        against 0.922 for probability only (more frauds caught, 881 against 812, but less money saved) and 0.232 for the biggest payments only.</p>
+      <p><a class="live" href="/fraud" target="_blank" rel="noopener">Open the fraud dashboard &rarr;</a></p>
+      <aside class="notes">
+        Opens the 3D dashboard in a new tab. Slide the review budget and switch the ranking to show the cut-off wall
+        tilt. Numbers are exact over all 268,328 scored payments (943 frauds) and match the official scoring code.
+      </aside>
+    </section>
+
+    <!-- 6. Validation -->
+    <section>
+      <p class="kicker">Trust</p>
+      <h2>We validate on our own data, not the board</h2>
+      <ul>
+        <li class="fragment">The board shows only 30% of the test set and can swing by luck</li>
+        <li class="fragment">Credit: train up to May 2025, check on Nov 2025; a month only trains a check month if its six-month outcome window is already over</li>
+        <li class="fragment">Fraud: train before March 2026, check on the last three labelled months, and on five rolling monthly folds</li>
+        <li class="fragment">Leakage self-check: delete later transactions and confirm earlier scores do not change</li>
+      </ul>
+    </section>
+
+    <!-- 7. Robustness -->
+    <section>
+      <p class="kicker">Robustness</p>
+      <h2>A second portfolio, same code</h2>
+      <p>Different customers and a new kind of fraud. Our saved models and one <code>predict.py</code> run unchanged on both.</p>
+      <p class="muted">The lower of the two scores counts.</p>
+      <div class="cols" style="font-size: .8em;">
+        <div class="card good">
+          <h3>What we changed</h3>
+          <p>One plain rule for a spree of 5+ payments in an hour, because the new portfolio held a pattern our labels never showed. Fraud robustness rose from about 0.48 to <b>0.679</b>.</p>
+        </div>
+        <div class="card">
+          <h3>What we did not change</h3>
+          <p>We never trained on the new portfolio (it has no labels). Both portfolios are scored by the same saved models and one <code>predict.py</code>, run unchanged.</p>
+        </div>
+      </div>
+      <p style="font-size: .75em;">Rehearsed in advance, on the first model: hiding one whole fraud type from training lowered the score on it (a large single payment: 0.73 to 0.59), so we keep a few precise rules underneath the model and read the top flagged payments by eye.</p>
+    </section>
+
+    <!-- 8. Results -->
+    <section>
+      <p class="kicker">Results</p>
+      <h2>What we achieved</h2>
+      <table>
+        <thead><tr><th></th><th>Original</th><th>New portfolio</th></tr></thead>
+        <tbody>
+          <tr><td>Credit</td><td><b>0.636</b> <span class="muted">(skill 0.659, loss error 0.114)</span></td><td><b>0.602</b></td></tr>
+          <tr><td>Fraud</td><td><b>0.950</b> <span class="muted">(812 of 943 frauds caught in the top 1,341)</span></td><td><b>0.679</b></td></tr>
+        </tbody>
+      </table>
+      <p class="muted" style="font-size: .7em;">Original: our check on months the model never saw (credit: accounts of 30 Nov 2025; fraud: March to May 2026). New portfolio: the platform's robustness score, the lower of the two portfolios.</p>
+      <aside class="notes">
+        The original-portfolio numbers are our own out-of-time checks with the official scoring code; the new-portfolio numbers are the
+        platform's robustness scores (credit 0.602, fraud 0.679). The real test is the future (June to November 2026), so expect the
+        board to run a little lower than our checks.
+      </aside>
+    </section>
+
+    <!-- 9. Bank-ready -->
+    <section>
+      <p class="kicker">For the bank</p>
+      <h2>Accurate, safe, explainable</h2>
+      <div class="cols">
+        <div class="card"><h3>Accurate</h3><p>Checked on later months whose outcomes the model never saw (original portfolio: credit 0.636, fraud 0.950)</p></div>
+        <div class="card"><h3>Safe</h3><p>No IDs as inputs, no future data, no outside data; deleting later rows changes no earlier score</p></div>
+        <div class="card"><h3>Explainable</h3><p>Plain reasons for every decision (click any dot in the dashboards). A logistic benchmark shows the idea in plain terms</p></div>
+      </div>
+      <p style="font-size: .75em;"><b>A decision a regulator can follow:</b> on 29 April 2026 at 03:31 an online payment of 2,157 KWD, 40 times the card's usual payment, in a country the card had not used for 60 days, from a device already used on 3 other cards, got a fraud probability of 0.999 and ranked first of 268,328 payments. It was fraud.</p>
+    </section>
+
+    <!-- 10. Close -->
+    <section>
+      <h2>Questions?</h2>
+      <p class="muted">Every team member can explain what we built and why.</p>
+    </section>
+
+  </div>
+</div>
+
+<script src="/vendor/reveal/dist/reveal.js"></script>
+<script src="/vendor/reveal/plugin/notes/notes.js"></script>
+<script src="<%= asset('js/presentation.js') %>"></script>
+</body>
+</html>
