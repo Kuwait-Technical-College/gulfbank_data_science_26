@@ -8,6 +8,7 @@ The plan, implemented and tested on the real competition data.
 | [credit_early_warning_solution.ipynb](credit_early_warning_solution.ipynb) | The step-by-step notebook (78 cells, 16 charts) with explanations and "what we saw" notes. Saved with outputs, so you can read it without running it |
 | [credit_pipeline.py](credit_pipeline.py) | The tested code: features, model settings, submission. **Written by the notebook** (`%%writefile`) and imported by it, so what is tested is exactly what ships |
 | [predict_credit.py](predict_credit.py) | `python predict_credit.py DATA_DIR OUT_DIR [--model PATH]`: loads the saved model and writes `credit_submission.csv`, like the real handover script |
+| [train_credit.py](train_credit.py) | `python train_credit.py DATA_DIR MODEL_PATH`: the notebook's final fit without the notebook (all labelled snapshots), for machines that only have the kit. Same predictions as the notebook's model |
 | `artifacts/` | The saved model and the files it produced (git-ignored; recreated by the notebook) |
 
 The fraud half is in [../solution_task_2/](../solution_task_2).

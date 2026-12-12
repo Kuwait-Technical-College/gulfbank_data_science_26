@@ -6,6 +6,7 @@
 | [fraud_triage_solution.ipynb](fraud_triage_solution.ipynb) | The plan implemented on the practice data: the step-by-step notebook (Phases 0-6, plus 4b model families and 4c an anomaly detector) with explanations, comments and 16 charts. Saved with outputs, so you can read it without running it |
 | `fraud_pipeline.py` | The tested code (features, model settings, prediction). **Written by the notebook** (`%%writefile`) and imported by it, so what is tested is exactly what ships |
 | `predict_fraud.py` | `python predict_fraud.py DATA_DIR OUT_DIR [--anomaly PATH]`: loads the saved model and writes `fraud_submission.csv`, like the real handover script |
+| `train_fraud.py` | `python train_fraud.py DATA_DIR MODEL_PATH`: the notebook's final fit without the notebook (all labelled transactions), for machines that only have the kit. Same predictions as the notebook's model |
 | `artifacts/` | The saved model and the submission files it produced (git-ignored; recreated by the notebook) |
 | [../dashboard/](../dashboard) | A 3D view of how the fraud model ranks payments |
 
