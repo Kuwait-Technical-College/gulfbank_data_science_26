@@ -1,5 +1,6 @@
 // Gulf Bank Datathon 2026, Data Science Track: the presentation and the model dashboards.
-//   /           the presentation (reveal.js)
+//   /               opens the dashboard overview
+//   /presentation   the presentation (reveal.js)
 //   /dashboard  overview of both models (React + MUI single-page app, src/)
 //   /fraud      Task 2, fraud triage
 //   /credit     Task 1, credit early warning
@@ -61,7 +62,8 @@ const page = (view, locals) => (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.render(view, locals);
 };
-app.get('/', page('presentation', { title: 'Gulf Bank Datathon 2026 - Data Science Track' }));
+app.get('/', (req, res) => res.redirect('/dashboard'));
+app.get('/presentation', page('presentation', { title: 'Gulf Bank Datathon 2026 - Data Science Track' }));
 // The three dashboard routes share one React single-page app (views/app.ejs); the router in src/App.jsx picks the page.
 const SITE = 'Gulf Bank Datathon 2026';
 app.get('/dashboard', page('app', { title: `Overview | ${SITE}` }));

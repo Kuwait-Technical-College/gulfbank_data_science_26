@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="dashboard/public/media/team-logo.png" alt="Team logo" width="180">
+</p>
+
 # Gulf Bank Datathon 2026: Data Science Track
 
 Main repository: <https://github.com/Kuwait-Technical-College/gulfbank_data_science_26>

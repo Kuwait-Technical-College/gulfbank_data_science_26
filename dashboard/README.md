@@ -4,7 +4,8 @@ One Node.js server (Express + EJS) serves everything we show. The dashboards are
 
 | URL | What it is |
 |---|---|
-| `/` | The **presentation** (reveal.js slides, with speaker notes and the three explainer videos). Press `S` for the speaker view |
+| `/` | Opens the dashboard overview |
+| `/presentation` | The **presentation** (reveal.js slides, with speaker notes and the three explainer videos). Press `S` for the speaker view |
 | `/dashboard` | **Overview** of both models: headline scores, gain curves and the comparison with simple baselines |
 | `/fraud` | **Fraud triage** (Task 2): which payments the model sends for review |
 | `/credit` | **Credit early warning** (Task 1): which accounts the model puts on a watch list |

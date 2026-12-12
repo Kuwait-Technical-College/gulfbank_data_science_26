@@ -65,7 +65,7 @@ function Sidebar({ pathname, onNavigate }) {
       </List>
 
       <List component="nav" aria-label="Resources" sx={{ pt: 1 }} subheader={<ListSubheader disableSticky sx={subheaderSx}>Resources</ListSubheader>}>
-        <ListItemButton component="a" nativeButton={false} href="/" sx={itemSx}>
+        <ListItemButton component="a" nativeButton={false} href="/presentation" sx={itemSx}>
           <ListItemIcon><SlideshowOutlined /></ListItemIcon>
           <ListItemText primary="Presentation" />
         </ListItemButton>
@@ -115,10 +115,10 @@ export default function Layout({ children }) {
           <Box sx={{ flex: 1 }} />
           {narrow ? (
             <Tooltip title="View the presentation">
-              <IconButton component="a" href="/" aria-label="View the presentation" color="primary"><SlideshowOutlined /></IconButton>
+              <IconButton component="a" href="/presentation" aria-label="View the presentation" color="primary"><SlideshowOutlined /></IconButton>
             </Tooltip>
           ) : (
-            <Button component="a" href="/" variant="contained" startIcon={<SlideshowOutlined />}>View presentation</Button>
+            <Button component="a" href="/presentation" variant="contained" startIcon={<SlideshowOutlined />}>View presentation</Button>
           )}
         </Toolbar>
       </AppBar>
