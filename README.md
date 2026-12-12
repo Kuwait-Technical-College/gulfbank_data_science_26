@@ -12,8 +12,19 @@ solutions for both tasks.
 | [simulation/](simulation) | A local, offline practice copy of the competition workspace with synthetic data |
 | [solution_task_1/](solution_task_1) | Task 1 (credit early warning) solution |
 | [solution_task_2/](solution_task_2) | Task 2 (fraud triage) plan and worked solution |
-| [dashboard/](dashboard) | 3D views of how the fraud model ranks payments and which accounts the credit model puts on a watch list |
-| [presentation/](presentation) | The presentation |
+| [dashboard/](dashboard) | The site we present from (Node.js, Express): the slides, plus React + MUI dashboards for both models (overview, fraud triage and credit early warning, each with a 3D explorer) |
 | [external_best_practice_fraud.md](external_best_practice_fraud.md) | External best-practice review for fraud |
 
 Start with [docs/README.md](docs/README.md).
+
+## Run the site
+
+The `package.json` is at the repository root (the Node.js server, the React + MUI dashboards and the presentation):
+
+```bash
+npm install
+npm run server     # http://localhost:3000   (PORT=8080 npm run server to change the port)
+npm run dev        # the same, restarted by nodemon whenever the server or the dashboard sources change
+```
+
+`npm start` is an alias of `npm run server`, which is what DigitalOcean runs. See [dashboard/README.md](dashboard/README.md) for the pages and the deployment steps.

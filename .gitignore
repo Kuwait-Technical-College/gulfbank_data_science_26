@@ -20,7 +20,7 @@ __pycache__/
 .vscode/
 .DS_Store
 
-# dashboard build dependencies (dist/app.js and data/fraud_data.js are committed)
+# dashboard build dependencies (public/dist and public/data are committed)
 node_modules/
 
 # credit solution outputs (recreated by the notebook)

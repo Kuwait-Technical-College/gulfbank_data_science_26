@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b2545">
+<title><%= title %></title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231a3f7a'/%3E%3Ctext x='16' y='22' font-family='Arial,sans-serif' font-size='15' font-weight='700' text-anchor='middle' fill='white'%3EGB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="<%= asset('dist/app.css') %>">
+<style>html,body,#root { height: 100%; margin: 0; } body { background: #f3f5f9; }</style>
+</head>
+<body>
+<div id="root"></div>
+<noscript>This dashboard needs JavaScript.</noscript>
+<script>
+  // Versioned URLs of the model data; the app loads each file the first time a page needs it.
+  window.__DATA_URLS__ = { fraud: "<%= asset('data/fraud_data.js') %>", credit: "<%= asset('data/credit_data.js') %>" };
+</script>
+<script src="<%= asset('dist/app.js') %>"></script>
+</body>
+</html>

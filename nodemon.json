@@ -1,0 +1,8 @@
+{
+  "watch": ["dashboard/server.js", "dashboard/build.mjs", "dashboard/views", "dashboard/src"],
+  "ext": "js,jsx,mjs,ejs,json",
+  "ignore": ["dashboard/public", "dashboard/tools", "node_modules"],
+  "exec": "node dashboard/build.mjs --dev && node dashboard/server.js",
+  "env": { "NODE_ENV": "development" },
+  "delay": 200
+}

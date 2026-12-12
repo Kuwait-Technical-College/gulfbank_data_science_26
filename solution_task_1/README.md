@@ -41,6 +41,12 @@ logistic regression 0.537). Removing the cash-flow features costs 0.110, the lar
 *perfect* model on a portfolio of this size is about 0.105, so calibration has little left to give. Re-measure everything on
 each new dataset.
 
+**Final model (15:30 update):** 78 features in 12 groups (20 added: roll rates and streaks, whole-customer totals, money-flow
+steadiness) and the average of three boosted-tree models (depth 5, 500 trees, each split sees a random half of the features).
+Mean score over the three folds: **0.654** against 0.650 before (0.636 against 0.631 on the 30 Nov 2025 fold). The gain is
+inside the noise of about 0.011, but no fold got worse. The other numbers in this file and in the notebook's saved outputs are
+from the 58-feature single model.
+
 ## Using it on the real day
 
 Redo Phase 1 on the real data, then re-run the folds. Paste `credit_pipeline.py` into `handover/predict.py` and call

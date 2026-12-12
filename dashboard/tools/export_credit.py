@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the credit early-warning model's predictions for the second dashboard page (credit.html).
+"""Export the credit early-warning model's predictions for the credit page of the dashboard (dashboard/src/pages/Credit.jsx).
 
     python dashboard/tools/export_credit.py
 
@@ -12,7 +12,7 @@ What it does (an honest, out-of-time check, the same design as the kit's local c
      calibration groups and feature-group importance on the FULL set,
   5. writes a sample of accounts for drawing: every account that defaulted, the top 3,000 by risk and a random sample.
 
-Output: dashboard/data/credit_data.js (window.CREDIT_DATA = {...}), loaded by credit.html with a plain <script> tag.
+Output: dashboard/public/data/credit_data.js (window.CREDIT_DATA = {...}), loaded on demand by the React app (dashboard/src/data.js) with a plain <script> tag.
 Everything is checked against ds_scoring, the same scoring code as the portal and tools/local_score.py.
 """
 import json
@@ -32,7 +32,7 @@ import kit                # noqa: E402
 import ds_scoring         # noqa: E402
 import credit_pipeline as cp   # noqa: E402
 
-OUT = ROOT / "dashboard" / "data" / "credit_data.js"
+OUT = ROOT / "dashboard" / "public" / "data" / "credit_data.js"
 KMAX = 6000            # the slider goes from 0 to KMAX accounts on the watch list
 TOP_N = 3000           # every account in the model's top 3,000 is exported for drawing
 N_BULK = 7000          # plus a random sample of the rest

@@ -73,6 +73,10 @@ BASE_FEATURES = [
     "amount_kwd", "amt_ratio_mean", "amt_z_log", "amt_to_limit", "amt_to_salary",                      # A
     "amt_vs_segment", "amt_vs_category",                                                               # A2 (peer baselines)
     "n_10m", "n_1h", "n_24h", "sum_1h", "sum_24h", "secs_since_prev", "n_tiny_1h",                     # B
+    "n_6h", "n_tiny_24h", "n_new_merch_24h", "n_other_country_24h", "cp_other_country_12h",            # B2 (the card's last day)
+    "country_share", "cp_country_share", "country_age_h", "channel_share", "category_share",           # C4 (is this usual for the card?)
+    "n_clock_7d", "n_clock_other_35d", "n_clock_same_merch",                                           # B3 (clockwork timing)
+    "dev_age_h", "n_dev_24h", "dev_n_prev",                                                            # C3 (this device on this card)
     "new_merchant_ever", "new_merchant_60d", "new_country_60d", "new_device_60d", "has_device",        # C
     "n_same_merch_amt",                                                                                # C2 (repeat payment)
     "device_other_cards", "merch_n_1h", "merch_n_24h",                                                 # D
@@ -143,7 +147,11 @@ def build_features(tx, merchants, accounts, customers):
     f["n_24h"], f["sum_24h"] = w24["count"], w24["amt"]
     f["secs_since_prev"] = hist["_prev_gap"]
     # card testing: fraudsters often try a few tiny payments first to see if the card works
-    f["n_tiny_1h"] = window_stats(card, t, 3600, {"tiny": (amount < TINY_KWD).astype(float)})["tiny"]
+    tiny = (amount < TINY_KWD).astype(float)
+    f["n_tiny_1h"] = window_stats(card, t, 3600, {"tiny": tiny})["tiny"]
+    # The test-then-spend pattern takes hours, not minutes: a few tiny payments, then the big ones later the same day
+    f["n_tiny_24h"] = window_stats(card, t, DAY, {"tiny": tiny})["tiny"]
+    f["n_6h"] = window_stats(card, t, 6 * 3600)["count"]
 
     # --- C. novelty: first time at this shop / country / device? (windowed = stable over time) --------
     pair = pd.factorize(df["account_id"].astype(str) + "|" + df["merchant_id"].astype(str))[0]
@@ -151,6 +159,34 @@ def build_features(tx, merchants, accounts, customers):
     f["new_merchant_60d"] = (window_stats(pair, t, 60 * DAY)["count"] == 0).astype(int)
     cpair = pd.factorize(df["account_id"].astype(str) + "|" + df["country"].astype(str))[0]
     f["new_country_60d"] = (window_stats(cpair, t, 60 * DAY)["count"] == 0).astype(int)
+    # How unsettled was the card's last day? New shops visited, and payments made in a DIFFERENT country than this one
+    f["n_new_merch_24h"] = window_stats(card, t, DAY, {"nm": f["new_merchant_60d"].to_numpy()})["nm"]
+    f["n_other_country_24h"] = f["n_24h"].to_numpy() - window_stats(cpair, t, DAY)["count"]
+    # "Impossible travel": the physical card was used in another country less than 12 hours before this card-present payment
+    present = (df["channel"] != "online").to_numpy().astype(float)
+    f["cp_other_country_12h"] = present * (window_stats(card, t, 12 * 3600, {"cp": present})["cp"]
+                                           - window_stats(cpair, t, 12 * 3600, {"cp": present})["cp"])
+    # --- C4. is this usual FOR THIS CARD? Share of the card's earlier payments in this country / channel / kind of shop
+    # (0 = never before). For card-present payments: the share of earlier card-present payments in this country, so a
+    # card that has only ever been used physically at home stands out the first time it is swiped abroad.
+    c_all = window_stats(cpair, t, None, {"cp": present})
+    card_cp = window_stats(card, t, None, {"cp": present})["cp"]
+    f["country_share"] = c_all["count"] / n_safe
+    f["cp_country_share"] = np.where(present > 0, c_all["cp"] / np.where(card_cp > 0, card_cp, np.nan), np.nan)
+    f["country_age_h"] = (t - pd.Series(t).groupby(cpair).transform("min").to_numpy()) / 3600.0   # 0 = first time in this country
+    chpair = pd.factorize(df["account_id"].astype(str) + "|" + df["channel"].astype(str))[0]
+    f["channel_share"] = window_stats(chpair, t, None)["count"] / n_safe
+    catpair = pd.factorize(df["account_id"].astype(str) + "|" + df["category"].astype(str))[0]
+    f["category_share"] = window_stats(catpair, t, None)["count"] / n_safe
+    # --- B3. clockwork timing: people do not pay at exactly the same minute AND second on different days; a script does.
+    # Count the card's EARLIER payments made at the same minute:second (a whole number of hours before this one).
+    # Subscriptions also repeat like that, but at the same shop, so they are counted separately and taken out.
+    clock = t % 3600
+    card_clock = card.astype("int64") * 3600 + clock
+    f["n_clock_7d"] = window_stats(card_clock, t, 7 * DAY)["count"]
+    pair_clock = pd.factorize(pair.astype("int64") * 3600 + clock)[0]
+    f["n_clock_same_merch"] = window_stats(pair_clock, t, None)["count"]
+    f["n_clock_other_35d"] = window_stats(card_clock, t, 35 * DAY)["count"] - window_stats(pair_clock, t, 35 * DAY)["count"]
     # Repeat payment: how many EARLIER payments did this card make at this shop for exactly this amount? Subscriptions and
     # standing orders repeat like this and are almost never fraud. Counting earlier rows means same-second ties cannot matter.
     cents = np.round(amount * 1000).astype("int64")        # amounts have at most 3 decimals, so this is an exact key
@@ -160,10 +196,19 @@ def build_features(tx, merchants, accounts, customers):
     f["has_device"] = has_dev.astype(int)
     f["new_device_60d"] = 0
     f["device_other_cards"] = 0
+    f["dev_age_h"] = np.nan          # hours since this card first used this device (missing = no device)
+    f["n_dev_24h"] = 0               # this card's payments with this device in the last 24 hours
+    f["dev_n_prev"] = 0              # this card's earlier payments with this device, ever
     if has_dev.any():
         d_ = df.loc[has_dev]
         dpair = pd.factorize(d_["account_id"].astype(str) + "|" + d_["device_id"].astype(str))[0]
         f.loc[has_dev, "new_device_60d"] = (window_stats(dpair, t[has_dev], 60 * DAY)["count"] == 0).astype(int)
+        # A device that appeared on the card only hours ago and is already busy is the takeover pattern. The first use is
+        # the earliest time of the pair, which is never later than the row itself, so nothing from the future is used.
+        t_dev = t[has_dev]
+        f.loc[has_dev, "dev_age_h"] = (t_dev - pd.Series(t_dev).groupby(dpair).transform("min").to_numpy()) / 3600.0
+        f.loc[has_dev, "n_dev_24h"] = window_stats(dpair, t_dev, DAY)["count"]
+        f.loc[has_dev, "dev_n_prev"] = window_stats(dpair, t_dev, None)["count"]
         # --- D. cross-card: has this device been used by OTHER cards before now? ---------------------
         f.loc[has_dev, "device_other_cards"] = other_cards_seen_before(
             d_["device_id"].to_numpy(), d_["account_id"].to_numpy(), t[has_dev])
@@ -185,20 +230,40 @@ def build_features(tx, merchants, accounts, customers):
 # =====================================================================================================
 # MODEL SETTINGS: one place, so the notebook and the prediction script cannot disagree
 # =====================================================================================================
-def make_model():
-    """Shallow, regularised gradient-boosted trees. Fraud has few examples, so we keep it simple."""
-    return HistGradientBoostingClassifier(max_depth=4, max_iter=150, learning_rate=0.08,
-                                          l2_regularization=1.0, min_samples_leaf=25, random_state=0)
+# The model we SHIP: medium-sized trees with early stopping OFF, so the same data always gives the same model. With the
+# clockwork-timing, device-age and usual-for-this-card features the signal is strong enough that a larger model adds
+# nothing: on five rolling monthly folds this scores 0.959 against 0.958 for the small model (the earlier feature set
+# scored 0.812), and it trains in about half a minute.
+FINAL_MODEL_PARAMS = dict(max_depth=6, max_leaf_nodes=31, max_iter=300, learning_rate=0.06,
+                          l2_regularization=1.0, min_samples_leaf=20, early_stopping=False, random_state=0)
+# The first, small settings: roughly ten times faster, used for the many quick comparisons in Phases 4 to 5.
+FAST_MODEL_PARAMS = dict(max_depth=4, max_iter=150, learning_rate=0.08,
+                         l2_regularization=1.0, min_samples_leaf=25, random_state=0)
+
+
+def make_model(**overrides):
+    """The model we ship: regularised gradient-boosted trees (scikit-learn, so there is nothing extra to install)."""
+    return HistGradientBoostingClassifier(**{**FINAL_MODEL_PARAMS, **overrides})
+
+
+def make_fast_model():
+    """The small first model, kept for quick experiments."""
+    return HistGradientBoostingClassifier(**FAST_MODEL_PARAMS)
 
 
 def rule_p(F):
     """Plain 'domain knowledge' rules (the manual's own warning signs). Returns 0.5 when a rule fires, else 0.
-    They act as a safety net for kinds of fraud the model has never seen. Only rules that are precise on the real
-    data are kept: a shared device (4.6% precision) and a big amount in a new country (7.4%) fired on too many normal
-    payments and pushed real frauds out of the top of the list, so they were dropped (see Phase 4)."""
+    They act as a safety net for kinds of fraud the model has never seen, because a model can only learn what its
+    labels show. Only rules that are rare among normal payments are kept: a shared device (4.6% precision) and a big
+    amount in a new country (7.4%) fired on too many normal payments, so they were dropped (see Phase 4).
+
+    The spree rule is the manual's "many payments in a short time" over an hour instead of ten minutes. In the labelled
+    data five or more payments in the previous hour happen on only 3 payments in 10,000, so the model learned nothing
+    about them; in the second portfolio a stolen card is tapped many times at different shops within an hour or two."""
     burst = F["n_10m"] >= 3                                         # many payments in a few minutes
+    spree = F["n_1h"] >= 5                                          # five or more payments in the previous hour
     card_testing = F["n_tiny_1h"] >= 3                              # three or more tiny payments in the last hour
-    return np.where(burst | card_testing, 0.5, 0.0)
+    return np.where(burst | spree | card_testing, 0.5, 0.0)
 
 
 # =====================================================================================================

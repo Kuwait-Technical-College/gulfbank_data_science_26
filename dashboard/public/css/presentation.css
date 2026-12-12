@@ -1,0 +1,20 @@
+/* Slide styles on top of reveal.js (views/presentation.ejs) */
+:root { --navy: #1a3f7a; --red: #c8332f; --green: #3a7d4f; --muted: #5a6478; }
+.reveal { font-size: 30px; }
+.reveal h1, .reveal h2, .reveal h3 { color: var(--navy); text-transform: none; }
+.reveal h2 { font-size: 1.5em; }
+.reveal .kicker { color: var(--red); font-weight: 700; letter-spacing: .12em; font-size: .6em; text-transform: uppercase; }
+.reveal .muted { color: var(--muted); }
+.reveal .cols { display: flex; gap: 1.2em; text-align: left; }
+.reveal .card { flex: 1; background: #f3f6fb; border-radius: 10px; padding: .7em 1em; }
+.reveal .card.bad { background: #fbeeee; }
+.reveal .card.good { background: #edf6f0; }
+.reveal img.diagram { max-height: 520px; width: auto; box-shadow: none; border: none; }
+.reveal img.fit { max-width: 100%; height: auto; margin: .2em 0; box-shadow: none; border: none; }
+.reveal .big { font-size: 1.1em; }
+.reveal ul { display: block; }
+.reveal .todo { background: #fff6d6; border: 2px dashed #d9b400; border-radius: 8px; padding: .4em .8em; font-size: .7em; }
+.reveal table { font-size: .75em; }
+
+.reveal a.live { display: inline-block; margin-top: .3em; padding: .35em .9em; border-radius: 8px; background: var(--navy); color: #fff; font-weight: 600; text-decoration: none; }
+.reveal a.live:hover { background: var(--red); }

@@ -12,8 +12,8 @@ What it does (the same official check as the solution notebook):
   5. writes a sample of points for drawing: every payment that any ranking would review (top 2,000 each),
      every fraud, and a random sample of the rest.
 
-Output: dashboard/data/fraud_data.js  (window.FRAUD_DATA = {...}), loaded by index.html with a plain <script> tag so
-the dashboard works by double-clicking index.html (no server, no internet).
+Output: dashboard/public/data/fraud_data.js  (window.FRAUD_DATA = {...}), loaded on demand by the React app (dashboard/src/data.js) with a plain <script> tag
+(the server adds a content hash to the URL, so a browser never shows stale data).
 
 The data is the competition data (the real files in simulation/gulfbank_ds_kit/data). Fraud types are tagged from the
 labels for colouring only; they are not used by the model.
@@ -35,7 +35,7 @@ import kit            # noqa: E402
 import ds_scoring     # noqa: E402
 import fraud_pipeline as fp   # noqa: E402
 
-OUT = ROOT / "dashboard" / "data" / "fraud_data.js"
+OUT = ROOT / "dashboard" / "public" / "data" / "fraud_data.js"
 SPLIT = pd.Timestamp("2026-03-01")
 KMAX = 3000            # the slider goes from 0 to KMAX reviews (the official budget is about 1,340)
 TOP_PER_MODE = 3000    # every payment that any ranking puts in its top 3,000 is exported
@@ -193,20 +193,6 @@ def main():
         print(f"  {m:6s} score at K={K_off}: {curves[m]['score'][K_off]:.3f} | at K={K_tight}: {curves[m]['score'][K_tight]:.3f} | "
               f"net KWD at K={K_off}: {curves[m]['net'][K_off]:,.0f}")
     print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1e6:.2f} MB)")
-    stamp_html()
-
-
-def stamp_html():
-    """Put a content hash into the <script src> URLs so a browser never shows stale data or code."""
-    import hashlib, re
-    html_path = ROOT / "dashboard" / "index.html"
-    html = html_path.read_text()
-    for rel in ("dist/app.js", "data/fraud_data.js"):
-        f = ROOT / "dashboard" / rel
-        if f.exists():
-            h = hashlib.md5(f.read_bytes()).hexdigest()[:8]
-            html = re.sub(rf'src="{re.escape(rel)}(\?v=[0-9a-f]+)?"', f'src="{rel}?v={h}"', html)
-    html_path.write_text(html)
 
 
 if __name__ == "__main__":

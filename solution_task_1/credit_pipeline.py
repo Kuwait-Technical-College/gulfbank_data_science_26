@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, VotingClassifier
 
 # Which columns belong to which idea (the notebook drops one group at a time to see what it is worth)
 CREDIT_FEATURE_GROUPS = {
@@ -26,16 +26,22 @@ CREDIT_FEATURE_GROUPS = {
                  "balance_growth_6m", "util_change_3m"],
     "H_history": ["months_of_history", "account_age_months"],
     "I_affordability": ["debt_service", "limit_to_sal", "bal_to_annual_sal"],
+    "J_roll": ["dpd_change_1m", "dpd_max_12m", "late_streak", "short_streak", "paid_to_balance", "due_growth_3m",
+               "shortfall_to_due_3m", "shortfall_to_sal", "due_to_sal"],
+    "K_customer": ["cust_max_dpd", "cust_other_dpd_sum", "cust_other_short", "cust_due_to_sal", "cust_debt_to_sal", "cover_months"],
+    "L_flow": ["sal_cv_6m", "net_flow_to_sal", "net_flow_to_sal_3m", "cbal_change_3m", "sal_low_streak"],
 }
 CREDIT_FEATURES = [c for cols in CREDIT_FEATURE_GROUPS.values() for c in cols]
 
-# Depth 5 with 300 trees at a gentler rate: with ~530,000 training rows the model can afford more capacity than the
-# first, shallow settings (depth 3, 100 trees); on three honest folds it added about +0.03 (see Phase 4).
+# Depth 5 with 500 trees at a gentle rate, each split looking at a random half of the features. Three such models that
+# differ only in their random seed are averaged: on three honest folds this scored 0.654 against 0.650 for one model
+# with 300 trees on the first 58 features (within the noise of about 0.011, but never worse on any fold).
 CREDIT_MODEL_PARAMS = dict(
-    max_depth=5, learning_rate=0.05, max_iter=300, min_samples_leaf=40, l2_regularization=1.0,
+    max_depth=5, learning_rate=0.05, max_iter=500, min_samples_leaf=40, l2_regularization=1.0, max_features=0.5,
     early_stopping=False,      # sklearn silently turns early stopping ON above 10,000 rows: that makes runs differ
     random_state=0,
 )
+CREDIT_MODEL_SEEDS = (0, 1, 2)
 
 
 def load_credit_tables(data_dir):
@@ -182,6 +188,34 @@ def build_panel(am, cm, acc):
     f["spend_to_limit"] = SPEND / limit
     f["months_to_maturity"] = (DPD * 0 + info["tenor_months"].astype(float).to_numpy()) - f["account_age_months"]
 
+    # ---- J. roll rates and streaks: is the account getting worse this month, and for how many months in a row? ------
+    def streak(flag):                                  # length of the current run of 1s (a missing month breaks the run)
+        a = flag.fillna(0).to_numpy()
+        out = np.zeros_like(a)
+        for i in range(a.shape[0]):
+            out[i] = (out[i - 1] + 1) * a[i] if i else a[i]
+        return pd.DataFrame(out, index=flag.index, columns=flag.columns).where(flag.notna())
+
+    shortfall = (DUE - PAID).clip(lower=0)
+    f["dpd_change_1m"] = DPD - DPD.shift(1)
+    f["dpd_max_12m"] = DPD.rolling(12, min_periods=1).max()
+    f["late_streak"] = streak(late)
+    f["short_streak"] = streak(short)
+    f["paid_to_balance"] = (PAID / BAL.where(BAL > 0)).clip(upper=2)
+    f["due_growth_3m"] = DUE / DUE.shift(3).where(lambda x: x > 0) - 1
+    f["shortfall_to_due_3m"] = shortfall.rolling(3, min_periods=1).sum() / DUE.rolling(3, min_periods=1).sum().where(lambda x: x > 0)
+    f["shortfall_to_sal"] = shortfall / sal_acc
+    f["due_to_sal"] = DUE / sal_acc
+
+    # ---- L. the customer's money flow: how steady is the salary, and is more going out than coming in? -------------
+    net = (SAL - DSP - CASH) / sal6
+    f["sal_cv_6m"] = to_accounts(SAL.rolling(6, min_periods=3).std() / sal6)
+    f["net_flow_to_sal"] = to_accounts(net.clip(-5, 5))
+    f["net_flow_to_sal_3m"] = to_accounts(net.rolling(3, min_periods=1).mean().clip(-5, 5))
+    f["cbal_change_3m"] = to_accounts(((CBAL - CBAL.shift(3)) / sal6).clip(-10, 10))
+    f["sal_low_streak"] = to_accounts(streak((SAL < 0.8 * SAL.shift(1).rolling(6, min_periods=2).mean()).astype(float).where(SAL.notna())))
+    f["_sal"], f["_cbal"] = sal_acc, to_accounts(CBAL)   # helpers for the customer totals below (not features)
+
     # ---- F. the customer's other accounts (same month only, so no future) -------------------------------------
     cu = am.merge(acc[["customer_id"]], left_on="account_id", right_index=True, how="left")
     cu["is_late"] = (cu["dpd"] > 0).astype(float)
@@ -190,7 +224,15 @@ def build_panel(am, cm, acc):
     cu["cust_n_accounts"] = by["n_acc"].transform("sum")
     cu["cust_other_accounts_late"] = by["is_late"].transform("sum") - cu["is_late"]
     cu["cust_balance_share"] = cu["balance"] / by["balance"].transform("sum").where(lambda x: x > 0)
-    cust_cols = cu[["account_id", "month_end", "cust_n_accounts", "cust_other_accounts_late", "cust_balance_share"]]
+    # K. the customer as a whole: the worst account, the others' lateness and short payments, total dues
+    cu["is_short"] = (cu["paid"] < cu["due"] * 0.999).astype(float)
+    cu["cust_max_dpd"] = by["dpd"].transform("max")
+    cu["cust_other_dpd_sum"] = by["dpd"].transform("sum") - cu["dpd"]
+    cu["cust_other_short"] = cu.groupby(["customer_id", "month_end"])["is_short"].transform("sum") - cu["is_short"]
+    cu["cust_total_due"] = by["due"].transform("sum")
+    cu["cust_total_bal"] = by["balance"].transform("sum")
+    cust_cols = cu[["account_id", "month_end", "cust_n_accounts", "cust_other_accounts_late", "cust_balance_share",
+                    "cust_max_dpd", "cust_other_dpd_sum", "cust_other_short", "cust_total_due", "cust_total_bal"]]
 
     # ---- long form: one row per account-month, values looked up from the grids --------------------------------
     out = am[["account_id", "month_end"]].copy()
@@ -199,6 +241,9 @@ def build_panel(am, cm, acc):
     for name, G in f.items():
         out[name] = G.to_numpy()[mpos, apos]
     out = out.merge(cust_cols, on=["account_id", "month_end"], how="left")
+    out["cust_due_to_sal"] = out["cust_total_due"] / out["_sal"]
+    out["cust_debt_to_sal"] = out["cust_total_bal"] / (out["_sal"] * 12)
+    out["cover_months"] = (out["_cbal"] / out["cust_total_due"].where(out["cust_total_due"] > 0)).clip(-20, 50)
     return out[["account_id", "month_end"] + CREDIT_FEATURES]
 
 
@@ -215,7 +260,14 @@ def training_table(panel, labels):
 
 
 def make_credit_model(**overrides):
-    return HistGradientBoostingClassifier(**{**CREDIT_MODEL_PARAMS, **overrides})
+    """The model we ship: the average of the predicted probabilities of three boosted-tree models (one per seed)."""
+    params = {**CREDIT_MODEL_PARAMS, **overrides}
+    try:
+        HistGradientBoostingClassifier(max_features=0.5)
+    except TypeError:                                  # scikit-learn older than 1.4 has no feature sampling
+        params.pop("max_features", None)
+    models = [(f"seed{seed}", HistGradientBoostingClassifier(**{**params, "random_state": seed})) for seed in CREDIT_MODEL_SEEDS]
+    return VotingClassifier(models, voting="soft")
 
 
 def make_credit_submission(tables, model, features=None):

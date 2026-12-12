@@ -3,27 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gulf Bank Datathon 2026 - Data Science Track</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/reveal.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/theme/white.css">
-  <style>
-    :root { --navy: #1a3f7a; --red: #c8332f; --green: #3a7d4f; --muted: #5a6478; }
-    .reveal { font-size: 30px; }
-    .reveal h1, .reveal h2, .reveal h3 { color: var(--navy); text-transform: none; }
-    .reveal h2 { font-size: 1.5em; }
-    .reveal .kicker { color: var(--red); font-weight: 700; letter-spacing: .12em; font-size: .6em; text-transform: uppercase; }
-    .reveal .muted { color: var(--muted); }
-    .reveal .cols { display: flex; gap: 1.2em; text-align: left; }
-    .reveal .card { flex: 1; background: #f3f6fb; border-radius: 10px; padding: .7em 1em; }
-    .reveal .card.bad { background: #fbeeee; }
-    .reveal .card.good { background: #edf6f0; }
-    .reveal img.diagram { max-height: 520px; width: auto; box-shadow: none; border: none; }
-    .reveal img.fit { max-width: 100%; height: auto; margin: .2em 0; box-shadow: none; border: none; }
-    .reveal .big { font-size: 1.1em; }
-    .reveal ul { display: block; }
-    .reveal .todo { background: #fff6d6; border: 2px dashed #d9b400; border-radius: 8px; padding: .4em .8em; font-size: .7em; }
-    .reveal table { font-size: .75em; }
-  </style>
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/vendor/reveal/dist/reveal.css">
+  <link rel="stylesheet" href="/vendor/reveal/dist/theme/white.css">
+  <link rel="stylesheet" href="<%= asset('css/presentation.css') %>">
 </head>
 <body>
 <div class="reveal">
@@ -58,7 +41,7 @@
     <section>
       <p class="kicker">The data</p>
       <h2>How the files connect</h2>
-      <img class="diagram" src="../docs/images/data-flow-diagram.png" alt="Data flow from raw files to the two models and their submissions">
+      <img class="diagram" src="/media/data-flow-diagram.png" alt="Data flow from raw files to the two models and their submissions">
       <aside class="notes">
         30,000 customers, 31,952 loans and cards, about 1.3M card payments. Credit has no label file, so we
         build labels from the payment history. Fraud has labels up to 31 May 2026.
@@ -80,8 +63,8 @@
     <!-- 4b. Task 1 explainer video (30 s, narrated) -->
     <section>
       <p class="kicker">Task 1 &middot; In 30 seconds</p>
-      <video controls preload="auto" poster="media/credit-early-warning-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
-        <source src="media/credit-early-warning-explainer.mp4" type="video/mp4">
+      <video controls preload="metadata" poster="/media/credit-early-warning-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
+        <source src="/media/credit-early-warning-explainer.mp4" type="video/mp4">
       </video>
       <aside class="notes">
         Narrated explainer, 30 seconds, audio on. Press play on the video; click it to pause.
@@ -95,8 +78,8 @@
     <!-- 4c. Task 1 model explainer video (60 s, narrated) -->
     <section>
       <p class="kicker">Task 1 &middot; How the model works &middot; 60 seconds</p>
-      <video controls preload="auto" poster="media/credit-model-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
-        <source src="media/credit-model-explainer.mp4" type="video/mp4">
+      <video controls preload="metadata" poster="/media/credit-model-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
+        <source src="/media/credit-model-explainer.mp4" type="video/mp4">
       </video>
       <aside class="notes">
         Narrated explainer, 60 seconds, audio on. Press play on the video; click it to pause.
@@ -117,7 +100,7 @@
     <section>
       <p class="kicker">Task 1 &middot; What the data says</p>
       <h2>Late today is the strongest warning, but it misses half the defaults</h2>
-      <img class="fit" src="media/credit-default-by-lateness.png" alt="Default rate by lateness band, where the defaults come from, and default rate by product and segment">
+      <img class="fit" src="/media/credit-default-by-lateness.png" alt="Default rate by lateness band, where the defaults come from, and default rate by product and segment">
       <p style="font-size: .8em;"><b>1.6%</b> of current accounts default, against <b>22%, 64% and 82%</b> of those 1-29, 30-59 and 60-89 days late.
         Yet <b>47% of all defaults</b> come from accounts that were current at the snapshot.</p>
       <aside class="notes">
@@ -132,8 +115,8 @@
       <p class="kicker">Task 1 &middot; What the model learns</p>
       <h2>Cash flow finds the accounts lateness cannot</h2>
       <div class="cols" style="align-items: center;">
-        <div><img class="fit" src="media/credit-feature-groups.png" alt="Change in score when each feature group is removed; cash flow matters most"></div>
-        <div><img class="fit" src="media/credit-top-drivers.png" alt="Permutation importance: lateness today first, then other accounts late, balance next to salary"></div>
+        <div><img class="fit" src="/media/credit-feature-groups.png" alt="Change in score when each feature group is removed; cash flow matters most"></div>
+        <div><img class="fit" src="/media/credit-top-drivers.png" alt="Permutation importance: lateness today first, then other accounts late, balance next to salary"></div>
       </div>
       <p style="font-size: .8em;">58 features in 9 groups, all looking only backwards. Removing the cash-flow group costs <b>0.110</b> of score, about ten times the noise.
         Among current accounts, future defaulters withdrew more cash, paid less than due more often and received a lower salary credit.</p>
@@ -170,6 +153,19 @@
       </aside>
     </section>
 
+    <!-- 4g. Task 1: the live dashboard -->
+    <section>
+      <p class="kicker">Task 1 &middot; See it live</p>
+      <h2>Which accounts the model puts on the watch list</h2>
+      <p>Every dot is a loan or card from 30 Nov 2025 that the model had never seen, with what really happened next.
+        The top 1,155 accounts (5%) catch <b>518 of 715 defaults</b>, against 378 for lateness alone. Of the 340 defaults that were current today, our model finds <b>151</b> and lateness finds only <b>3</b>.</p>
+      <p><a class="live" href="/credit" target="_blank" rel="noopener">Open the credit dashboard &rarr;</a></p>
+      <aside class="notes">
+        Opens the 3D dashboard in a new tab. Slide the watch-list size; switch the ranking to "lateness only" to see
+        the current accounts that it can never find. Numbers are exact over all 23,094 accounts of the snapshot.
+      </aside>
+    </section>
+
     <!-- 5. Task 2 -->
     <section>
       <p class="kicker">Task 2 &middot; Fraud triage</p>
@@ -189,8 +185,8 @@
     <!-- 5b. Task 2 explainer video (30 s, narrated) -->
     <section>
       <p class="kicker">Task 2 &middot; In 30 seconds</p>
-      <video controls preload="auto" poster="media/fraud-triage-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
-        <source src="media/fraud-triage-explainer.mp4" type="video/mp4">
+      <video controls preload="metadata" poster="/media/fraud-triage-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
+        <source src="/media/fraud-triage-explainer.mp4" type="video/mp4">
       </video>
       <aside class="notes">
         Narrated explainer, 30 seconds, audio on. Press play on the video; click it to pause.
@@ -244,8 +240,21 @@
       <aside class="notes">
         Figures are from the solution_task_2 README (measured on the real data). The two later-transactions
         tests are the same ones the organizers run in check_handover.py. In our rehearsal, hiding a whole fraud
-        type from training made the model fall sharply on it (device rings), and plain rules won back part of
-        the loss, which is why we keep a small, precise rule set instead of trusting the model alone.
+        type from training lowered the score on it (a large single payment 0.73 to 0.59, bursts 0.81 to 0.76,
+        device rings 0.92 to 0.84), which is why we keep a small, precise rule set instead of trusting the model alone.
+      </aside>
+    </section>
+
+    <!-- 5e. Task 2: the live dashboard -->
+    <section>
+      <p class="kicker">Task 2 &middot; See it live</p>
+      <h2>Which payments the fraud team reviews</h2>
+      <p>Every dot is a payment from March to May 2026 that the model had never seen. At the official budget of 1,341 reviews, ranking by <b>probability &times; amount</b> scores <b>0.851</b>,
+        against 0.818 for probability only and 0.232 for the biggest payments only.</p>
+      <p><a class="live" href="/fraud" target="_blank" rel="noopener">Open the fraud dashboard &rarr;</a></p>
+      <aside class="notes">
+        Opens the 3D dashboard in a new tab. Slide the review budget and switch the ranking to show the cut-off wall
+        tilt. Numbers are exact over all 268,328 scored payments (943 frauds) and match the official scoring code.
       </aside>
     </section>
 
@@ -267,7 +276,7 @@
       <h2>A second portfolio, same code</h2>
       <p>Different customers and a new kind of fraud. Our saved models and one <code>predict.py</code> run unchanged on both.</p>
       <p class="muted">The lower of the two scores counts.</p>
-      <p style="font-size: .8em;">Rehearsed in advance: we hide one whole fraud type from training and test on it. The model can fall sharply on a trick it never saw, so we keep a few precise rules underneath it and read the top flagged payments by eye.</p>
+      <p style="font-size: .8em;">Rehearsed in advance: we hide one whole fraud type from training and test on it. The score falls on a trick the model never saw (a large single payment: 0.73 to 0.59), so we keep a few precise rules underneath it and read the top flagged payments by eye.</p>
       <p class="todo">TODO: what we changed (or deliberately did not change) after the new portfolio arrived</p>
     </section>
 
@@ -279,10 +288,10 @@
         <thead><tr><th></th><th>Original</th><th>New portfolio</th></tr></thead>
         <tbody>
           <tr><td>Credit</td><td><b>0.631</b> <span class="muted">(skill 0.652, loss error 0.107)</span></td><td>TODO</td></tr>
-          <tr><td>Fraud</td><td>TODO</td><td>TODO</td></tr>
+          <tr><td>Fraud</td><td><b>0.851</b> <span class="muted">(491 of 943 frauds caught in the top 1,341)</span></td><td>TODO</td></tr>
         </tbody>
       </table>
-      <p class="todo">TODO: fill the rest in after the event (fraud score on the original portfolio, and the new-portfolio scores). Do not put practice-simulation scores here.</p>
+      <p class="todo">TODO: fill the new-portfolio scores in after the event. Do not put practice-simulation scores here.</p>
     </section>
 
     <!-- 9. Bank-ready -->
@@ -306,10 +315,8 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/reveal.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/reveal.js@4/plugin/notes/notes.js"></script>
-<script>
-  Reveal.initialize({ hash: true, slideNumber: true, transition: 'fade', width: 1280, height: 720, plugins: [RevealNotes] });
-</script>
+<script src="/vendor/reveal/dist/reveal.js"></script>
+<script src="/vendor/reveal/plugin/notes/notes.js"></script>
+<script src="<%= asset('js/presentation.js') %>"></script>
 </body>
 </html>
