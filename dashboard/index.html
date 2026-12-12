@@ -19,8 +19,12 @@
   h2 { font-size:11px; margin:14px 0 6px; text-transform:uppercase; letter-spacing:.12em; color:var(--mute); font-weight:700; }
   h2:first-child { margin-top:0; }
   .sub { color:var(--mute); margin:0; }
-  .badge { display:inline-block; margin-top:8px; padding:2px 8px; border:1px solid rgba(255,176,46,.55); color:var(--amber);
+  .badge { display:inline-block; margin-top:8px; padding:2px 8px; border:1px solid rgba(61,220,132,.55); color:var(--green);
            border-radius:999px; font-size:11px; font-weight:600; }
+  .nav { display:flex; gap:6px; margin:0 32px 10px 0; }
+  .nav a { flex:1; text-align:center; padding:6px 8px; border:1px solid var(--line); border-radius:8px; color:var(--mute); text-decoration:none; font-weight:600; }
+  .nav a:hover { color:var(--text); background:rgba(255,255,255,.08); }
+  .nav a.on { color:var(--text); border-color:var(--blue); background:rgba(127,178,255,.16); }
   #left { left:16px; top:16px; width:292px; max-height:calc(100vh - 32px); overflow:auto; }
   #right { right:16px; top:16px; width:330px; max-height:calc(100vh - 32px); overflow:auto; }
   .fold { position:absolute; right:10px; top:8px; width:22px; height:22px; line-height:20px; text-align:center; border-radius:6px; cursor:pointer; color:var(--mute); border:1px solid var(--line); user-select:none; }
@@ -82,9 +86,10 @@
 
 <div class="panel" id="left">
   <span class="fold" id="foldL" title="Collapse / expand">–</span>
+  <div class="nav keep"><a href="index.html" class="on">Fraud triage</a><a href="credit.html">Credit early warning</a></div>
   <h1 class="keep">Fraud triage in 3D</h1>
   <p class="sub keep">How the model picks which payments the fraud team reviews. Each dot is one payment the model had never seen.</p>
-  <span class="badge keep">Practice simulation: synthetic data</span>
+  <span class="badge keep">Competition data</span>
 
   <h2>1 · How the list is ranked</h2>
   <div class="seg" id="modeBtns">
@@ -154,30 +159,30 @@
 
 <div id="about" role="dialog" aria-modal="true"><div class="card">
   <h1>About this chart</h1>
-  <p class="sub">Synthetic practice data. Nothing here is real bank data.</p>
+  <p class="sub">Competition data. The outcomes shown are what really happened.</p>
   <h3>What you are looking at</h3>
   <p>Every dot is one card payment from March to May 2026 that the model <b>never saw during training</b> (it learned only from payments before 1 March).
   The three axes are: <b>amount</b> (left to right, log scale), the model's <b>chance of fraud</b> (bottom to top, log scale) and <b>time</b> (front to back).</p>
   <h3>The cut-off wall</h3>
   <p>The fraud team can review only a few payments. Our model ranks them by <b>chance × amount</b>, the money we expect to save. On a log-log chart that is a straight diagonal line, so the
   cut-off is a wall: everything on the upper-right side is sent to review. Slide the budget and the wall moves. Switch the ranking to “probability only” and the wall turns flat; “amount only” turns it upright.
-  The wall position comes from the exact scores of all 76,166 payments.</p>
+  The wall position comes from the exact scores of all 268,328 payments.</p>
   <h3>What is exact and what is a sample</h3>
   <ul>
     <li>The numbers on the right (caught, missed, KWD, score) are computed on <b>all</b> payments and match the official scoring code.</li>
-    <li>For drawing, we show all 64 frauds, every payment any ranking would review at the largest budget, and a random sample of the other ordinary payments (the grey cloud).</li>
+    <li>For drawing, we show all 943 frauds, every payment any ranking would review at the largest budget, and a random sample of the other ordinary payments (the grey cloud).</li>
     <li>“Kind of fraud” is tagged from the labels (burst, device ring, single large) purely for colouring. The model never sees it.</li>
   </ul>
   <h3>Reading the “warning signs” on a clicked payment</h3>
   <p>They are readable facts from the model's inputs (for example, many payments in 10 minutes). They are <b>not</b> an exact explanation of why the model gave that score.</p>
   <h3>Be careful with the scores</h3>
-  <p>The practice fraud is far easier to spot than real fraud, so scores near 1.0 here are <b>not</b> what to expect on the real data. On this data “our model” and “probability only” tie;
-  the real data may separate them. Only the amount-only floor is clearly worse.</p>
+  <p>This is a check on three past months (the last three labelled ones). The real test is the future (June to November 2026), where fraud may look different.
+  Here “our model” scores about 0.81 and “probability only” about 0.80, so multiplying by the amount helps only a little; the amount-only floor is far behind (about 0.23).</p>
   <p style="text-align:right"><button class="btn" id="aboutClose">Close</button></p>
 </div></div>
 <div id="err"></div>
 
-<script src="data/fraud_data.js?v=87ee39e8"></script>
-<script src="dist/app.js?v=51f2f02a"></script>
+<script src="data/fraud_data.js?v=10cf8c74"></script>
+<script src="dist/app.js?v=c760acbf"></script>
 </body>
 </html>

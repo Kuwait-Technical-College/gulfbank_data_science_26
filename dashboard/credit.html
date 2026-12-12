@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit early warning: a 3D view of the model</title>
+<style>
+  :root { --bg:#0b1220; --panel:rgba(14,22,38,.86); --line:rgba(255,255,255,.10); --text:#e8edf7; --mute:#93a0b8;
+          --navy:#1a3f7a; --red:#ff4d5e; --green:#3ddc84; --amber:#ffb02e; --blue:#7fb2ff; --violet:#c792ea; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); overflow:hidden;
+              font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  #app { position:fixed; inset:0; }
+  #app canvas { display:block; width:100%; height:100%; cursor:grab; }
+  #app canvas:active { cursor:grabbing; }
+  .panel { position:fixed; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px;
+           backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  h1 { font-size:17px; margin:0 0 2px; letter-spacing:.2px; }
+  h2 { font-size:11px; margin:14px 0 6px; text-transform:uppercase; letter-spacing:.12em; color:var(--mute); font-weight:700; }
+  h2:first-child { margin-top:0; }
+  .sub { color:var(--mute); margin:0; }
+  .badge { display:inline-block; margin-top:8px; padding:2px 8px; border:1px solid rgba(61,220,132,.55); color:var(--green);
+           border-radius:999px; font-size:11px; font-weight:600; }
+  .nav { display:flex; gap:6px; margin:0 32px 10px 0; }
+  .nav a { flex:1; text-align:center; padding:6px 8px; border:1px solid var(--line); border-radius:8px; color:var(--mute); text-decoration:none; font-weight:600; }
+  .nav a:hover { color:var(--text); background:rgba(255,255,255,.08); }
+  .nav a.on { color:var(--text); border-color:var(--blue); background:rgba(127,178,255,.16); }
+  #left { left:16px; top:16px; width:292px; max-height:calc(100vh - 32px); overflow:auto; }
+  #right { right:16px; top:16px; width:340px; max-height:calc(100vh - 32px); overflow:auto; }
+  .fold { position:absolute; right:10px; top:8px; width:22px; height:22px; line-height:20px; text-align:center; border-radius:6px; cursor:pointer; color:var(--mute); border:1px solid var(--line); user-select:none; }
+  .fold:hover { color:var(--text); background:rgba(255,255,255,.08); }
+  .folded > *:not(.keep):not(.fold) { display:none !important; }
+  .folded { overflow:hidden; }
+  .seg { display:flex; flex-direction:column; gap:6px; }
+  .seg button, .btn { background:rgba(255,255,255,.05); color:var(--text); border:1px solid var(--line); border-radius:8px;
+                      padding:7px 10px; font:inherit; text-align:left; cursor:pointer; transition:background .15s,border-color .15s; }
+  .seg button:hover, .btn:hover { background:rgba(255,255,255,.10); }
+  .seg button.on { border-color:var(--blue); background:rgba(127,178,255,.16); }
+  .seg button small { display:block; color:var(--mute); font-size:11px; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; }
+  .row .btn { text-align:center; padding:6px 9px; font-size:12px; }
+  .btn.on { border-color:var(--blue); background:rgba(127,178,255,.16); }
+  input[type=range] { width:100%; accent-color:var(--amber); margin:6px 0 2px; }
+  .kbig { font-size:34px; font-weight:700; line-height:1; }
+  .kbig small { font-size:12px; color:var(--mute); font-weight:500; margin-left:6px; }
+  select { width:100%; background:rgba(255,255,255,.05); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 8px; font:inherit; }
+  select option { color:#111; }
+  label.chk { display:flex; align-items:center; gap:8px; margin:4px 0; color:var(--text); cursor:pointer; }
+  .stat { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid var(--line); }
+  .stat:last-of-type { border-bottom:0; }
+  .stat b { font-variant-numeric:tabular-nums; }
+  .score { display:flex; align-items:baseline; gap:10px; margin:6px 0 2px; }
+  .score .num { font-size:44px; font-weight:800; line-height:1; }
+  .bar { height:8px; background:rgba(255,255,255,.08); border-radius:6px; overflow:hidden; margin:4px 0 8px; }
+  .bar > i { display:block; height:100%; border-radius:6px; background:var(--blue); transition:width .15s; }
+  .mbar { margin:6px 0; }
+  .mbar .t { display:flex; justify-content:space-between; font-size:12px; }
+  .mbar.cur .t span:first-child { font-weight:700; }
+  #narr { margin:10px 0 0; padding:9px 10px; background:rgba(61,220,132,.07); border:1px solid rgba(61,220,132,.30); border-radius:8px; }
+  .chart { width:100%; height:170px; display:block; }
+  .official { display:flex; gap:8px; margin-top:6px; }
+  .official div { flex:1; padding:7px 8px; border:1px solid var(--line); border-radius:8px; text-align:center; }
+  .official b { display:block; font-size:19px; }
+  .official small { color:var(--mute); font-size:11px; }
+  #legend { left:var(--cx, 50%); transform:translateX(-50%); bottom:16px; display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; align-items:center; padding:9px 16px; max-width:var(--fw, 92vw); }
+  #legend span { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+  #legend i { width:11px; height:11px; border-radius:50%; display:inline-block; }
+  #hint { position:fixed; left:var(--cx, 50%); transform:translateX(-50%); bottom:var(--hb, 64px); width:var(--fw, 90vw); color:var(--mute); font-size:12px; pointer-events:none; text-align:center; }
+  #tip { position:fixed; pointer-events:none; display:none; padding:8px 10px; font-size:12px; z-index:5; max-width:260px;
+         background:rgba(8,13,24,.95); border:1px solid var(--line); border-radius:8px; }
+  #tip b { color:#fff; }
+  #sel { left:calc(var(--cx, 50%) - var(--fw, 92vw) / 2 + 4px); top:16px; width:min(310px, calc(var(--fw, 92vw) - 8px)); max-height:calc(100vh - 140px); overflow:auto; display:none; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+  #sel h3 { margin:0 0 6px; font-size:13px; }
+  #sel ul { margin:6px 0 0; padding-left:18px; }
+  #sel .x { position:absolute; right:10px; top:8px; cursor:pointer; color:var(--mute); }
+  .tag { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:700; }
+  .tag.bad { background:rgba(255,77,94,.18); color:var(--red); } .tag.ok { background:rgba(147,160,184,.18); color:var(--mute); }
+  #about { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(5,9,18,.72); z-index:10; }
+  #about .card { width:min(720px,92vw); max-height:86vh; overflow:auto; background:#101a2e; border:1px solid var(--line); border-radius:14px; padding:22px 26px; }
+  #about h3 { margin:16px 0 4px; font-size:14px; } #about p, #about li { color:#cdd6e8; }
+  kbd { background:rgba(255,255,255,.10); border-radius:4px; padding:0 5px; font-size:11px; }
+  .hide-ui .panel, .hide-ui #hint { display:none !important; }
+  .hide-ui #legend { display:flex !important; }
+  #err { position:fixed; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:30px; }
+  @media (max-width: 980px) { #right { width:300px; } #left { width:260px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div class="panel" id="left">
+  <span class="fold" id="foldL" title="Collapse / expand">–</span>
+  <div class="nav keep"><a href="index.html">Fraud triage</a><a href="credit.html" class="on">Credit early warning</a></div>
+  <h1 class="keep">Credit early warning in 3D</h1>
+  <p class="sub keep">Which loans and cards are heading for 90+ days late? Each dot is one account the model had never seen, at <span id="snapName">30 Nov 2025</span>.</p>
+  <span class="badge keep">Competition data</span>
+
+  <h2>1 · How the watch list is ranked</h2>
+  <div class="seg" id="modeBtns">
+    <button data-mode="model" class="on">Our model<small>Chance of default from lateness, payments and cash flow</small></button>
+    <button data-mode="late">Lateness only<small>A simple floor: the most days late first</small></button>
+  </div>
+
+  <h2>2 · Watch-list size</h2>
+  <div class="kbig"><span id="kValue">0</span><small id="kPct">accounts watched</small></div>
+  <input type="range" id="kSlider" min="0" max="6000" step="1" value="1155" aria-label="Number of accounts on the watch list">
+  <div class="row">
+    <button class="btn" id="btnFive">Top 5%</button>
+    <button class="btn" id="btnDef">As many as defaults (<span id="kDef"></span>)</button>
+    <button class="btn" id="btnSweep">▶ Sweep</button>
+  </div>
+
+  <h2>3 · Colour by</h2>
+  <select id="colorSel" aria-label="Colour mode">
+    <option value="outcome">Outcome of the watch list</option>
+    <option value="truth">Truth: defaulted or not</option>
+    <option value="product">Product</option>
+  </select>
+
+  <h2>View</h2>
+  <div class="row">
+    <button class="btn on" data-view="iso">3D</button>
+    <button class="btn" data-view="front">Lateness × risk</button>
+    <button class="btn" data-view="side">Cash × risk</button>
+  </div>
+  <div style="margin-top:8px">
+    <label class="chk"><input type="checkbox" id="tWall" checked> Show the cut-off plane</label>
+    <label class="chk"><input type="checkbox" id="tBulk" checked> Show accounts that did not default</label>
+    <label class="chk"><input type="checkbox" id="tRotate"> Auto-rotate</label>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="btn" id="btnAbout">About this chart</button>
+    <button class="btn" id="btnHide">Hide panels (H)</button>
+  </div>
+</div>
+
+<div class="panel" id="right">
+  <span class="fold" id="foldR" title="Collapse / expand">–</span>
+  <h2 class="keep">What this watch list achieves</h2>
+  <div class="score keep"><span class="num" id="rRecall">0%</span><span class="sub">of the defaults are on the list</span></div>
+  <div class="bar keep"><i id="rRecallBar" style="width:0%"></i></div>
+  <div class="stat"><span>Defaults caught</span><b id="rCaught"></b></div>
+  <div class="stat"><span>…from accounts that were current today</span><b id="rCurrent"></b></div>
+  <div class="stat"><span>Defaults missed</span><b id="rMissed"></b></div>
+  <div class="stat"><span>Watched accounts that did not default</span><b id="rFalse"></b></div>
+  <div class="stat"><span>Real loss on the accounts caught</span><b id="rLoss"></b></div>
+  <div class="stat"><span>Lift over picking at random</span><b id="rLift"></b></div>
+  <div id="narr"></div>
+
+  <h2>Defaults caught, by ranking</h2>
+  <div id="modeBars"></div>
+
+  <h2>Defaults caught as the list grows</h2>
+  <canvas id="gain" class="chart"></canvas>
+
+  <h2>Is the risk honest? (ten equal groups, in KWD)</h2>
+  <canvas id="calib" class="chart"></canvas>
+  <div class="official keep" id="official"></div>
+
+  <h2>What the model leans on</h2>
+  <div id="imp"></div>
+</div>
+
+<div class="panel" id="sel"><span class="x" id="selX" title="Close">✕</span><div id="selBody"></div></div>
+<div id="tip"></div>
+<div id="hint">Drag to rotate · scroll to zoom · right-drag to pan · hover or click a dot · <kbd>←</kbd><kbd>→</kbd> change the list size</div>
+<div class="panel" id="legend"></div>
+
+<div id="about" role="dialog" aria-modal="true"><div class="card">
+  <h1>About this chart</h1>
+  <p class="sub">Competition data. The outcomes shown are what really happened.</p>
+  <h3>What you are looking at</h3>
+  <p>Every dot is one loan or card that was <b>not yet 90 days late on 30 Nov 2025</b>. The model learned only from snapshots up to
+  31 May 2025, so it <b>never saw these accounts or their outcomes</b>. Red/green dots are accounts that really reached 90+ days late
+  within the next six month-ends (Dec 2025 to May 2026).</p>
+  <p>The axes are: <b>days late today</b> (left to right), the model's <b>chance of default</b> (bottom to top, log scale) and
+  <b>cash withdrawn as a share of the customer's usual salary</b> (front to back), one of the cash-flow signals the model uses.</p>
+  <h3>The cut-off plane</h3>
+  <p>The watch list is the top of the ranking. With the model, the cut is a flat plane across the risk axis: everything above it is on the list.
+  With lateness only, it is an upright plane across the days-late axis. Slide the list size and the plane moves.</p>
+  <h3>Why this page exists</h3>
+  <p>Many defaults come from accounts that are <b>current today</b>. Lateness alone cannot see them (try the lateness-only ranking and watch the
+  number under “…from accounts that were current”). The model finds some of them through cash-flow signals such as salary credits and cash withdrawals.</p>
+  <h3>What is exact and what is a sample</h3>
+  <ul>
+    <li>The numbers on the right are computed on <b>all</b> accounts of the snapshot. The score, ranking skill and loss error match the official scoring code (<code>tools/local_score.py</code>).</li>
+    <li>For drawing, we show every account that defaulted, the accounts the model ranks highest, and a random sample of the rest.</li>
+    <li>“What the model leans on” shuffles one group of features at a time and shows how much the ranking quality (average precision) drops.</li>
+    <li>“Warning signs” on a clicked account are readable facts from the model's inputs, not an exact explanation of its score.</li>
+  </ul>
+  <h3>Be careful</h3>
+  <p>This is a check on one past snapshot. The real test is the future (June to November 2026), where the board score has been lower and its loss error higher.</p>
+  <p style="text-align:right"><button class="btn" id="aboutClose">Close</button></p>
+</div></div>
+<div id="err"></div>
+
+<script src="data/credit_data.js?v=9a6b04b2"></script>
+<script src="dist/credit.js?v=17edd47d"></script>
+</body>
+</html>

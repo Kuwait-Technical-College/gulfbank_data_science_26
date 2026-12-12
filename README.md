@@ -12,7 +12,7 @@ solutions for both tasks.
 | [simulation/](simulation) | A local, offline practice copy of the competition workspace with synthetic data |
 | [solution_task_1/](solution_task_1) | Task 1 (credit early warning) solution |
 | [solution_task_2/](solution_task_2) | Task 2 (fraud triage) plan and worked solution |
-| [dashboard/](dashboard) | A 3D view of how the fraud model ranks payments |
+| [dashboard/](dashboard) | 3D views of how the fraud model ranks payments and which accounts the credit model puts on a watch list |
 | [presentation/](presentation) | The presentation |
 | [external_best_practice_fraud.md](external_best_practice_fraud.md) | External best-practice review for fraud |
 

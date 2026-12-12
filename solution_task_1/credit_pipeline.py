@@ -13,19 +13,26 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 
 # Which columns belong to which idea (the notebook drops one group at a time to see what it is worth)
 CREDIT_FEATURE_GROUPS = {
-    "A_lateness": ["dpd_now", "dpd_max_6m", "dpd_6m_ago", "n_late_months_6m"],
-    "B_payment": ["pay_ratio_now", "pay_ratio_mean_3m", "n_short_months_6m", "shortfall_now"],
-    "C_exposure": ["balance", "limit", "utilisation", "spend_mean_3m"],
-    "D_product": ["is_card", "is_consumer_loan", "annual_rate"],
-    "E_cashflow": ["salary_ratio", "cash_ratio", "debit_spend_ratio", "debit_count_ratio", "cust_balance_ratio"],
+    "A_lateness": ["dpd_now", "dpd_max_6m", "dpd_6m_ago", "n_late_months_6m", "dpd_1m_ago", "dpd_2m_ago", "dpd_3m_ago", "dpd_mean_6m"],
+    "B_payment": ["pay_ratio_now", "pay_ratio_mean_3m", "n_short_months_6m", "shortfall_now",
+                  "pay_ratio_min_6m", "pay_ratio_mean_6m", "shortfall_sum_3m", "unpaid_months_6m"],
+    "C_exposure": ["balance", "limit", "utilisation", "spend_mean_3m", "due_to_balance", "spend_to_limit"],
+    "D_product": ["is_card", "is_consumer_loan", "annual_rate", "months_to_maturity"],
+    "E_cashflow": ["salary_ratio", "cash_ratio", "debit_spend_ratio", "debit_count_ratio", "cust_balance_ratio",
+                   "sal_ratio_3m", "sal_zero_6m", "sal_min_ratio_6m", "cash_ratio_3m", "cash_max_ratio_6m", "cash_to_sal",
+                   "bal_to_sal", "bal_neg_6m", "bal_min_ratio_3m", "dsp_to_sal", "dcnt_ratio_3m"],
     "F_cross_account": ["cust_n_accounts", "cust_other_accounts_late", "cust_balance_share"],
-    "G_trends": ["dpd_change_3m", "balance_growth_3m", "spend_accel", "cured_before", "months_since_late", "n_late_months_12m"],
+    "G_trends": ["dpd_change_3m", "balance_growth_3m", "spend_accel", "cured_before", "months_since_late", "n_late_months_12m",
+                 "balance_growth_6m", "util_change_3m"],
     "H_history": ["months_of_history", "account_age_months"],
+    "I_affordability": ["debt_service", "limit_to_sal", "bal_to_annual_sal"],
 }
 CREDIT_FEATURES = [c for cols in CREDIT_FEATURE_GROUPS.values() for c in cols]
 
+# Depth 5 with 300 trees at a gentler rate: with ~530,000 training rows the model can afford more capacity than the
+# first, shallow settings (depth 3, 100 trees); on three honest folds it added about +0.03 (see Phase 4).
 CREDIT_MODEL_PARAMS = dict(
-    max_depth=3, learning_rate=0.06, max_iter=100, min_samples_leaf=40, l2_regularization=1.0,
+    max_depth=5, learning_rate=0.05, max_iter=300, min_samples_leaf=40, l2_regularization=1.0,
     early_stopping=False,      # sklearn silently turns early stopping ON above 10,000 rows: that makes runs differ
     random_state=0,
 )
@@ -130,6 +137,50 @@ def build_panel(am, cm, acc):
     f["debit_spend_ratio"] = to_accounts(vs_prior("debit_spend"))
     f["debit_count_ratio"] = to_accounts(vs_prior("debit_count"))
     f["cust_balance_ratio"] = to_accounts(vs_prior("end_balance"))
+
+    # ---- E2. more cash-flow signals: the last three months against the six before, months without a salary, an
+    # overdrawn current account, and spending next to the usual salary ----------------------------------------------
+    def cgrid(col):
+        return _grid(cm, "month_end", "customer_id", col, months).reindex(columns=cust_ids)
+
+    SAL, CASH, DSP, DCNT, CBAL = (cgrid(c) for c in ["salary_credit", "cash_withdrawn", "debit_spend", "debit_count", "end_balance"])
+
+    def recent_vs_prior(G):                            # mean of the last 3 months / mean of the 6 months before them
+        prior = G.shift(3).rolling(6, min_periods=2).mean()
+        return (G.rolling(3, min_periods=1).mean() / prior.where(prior > 0)).clip(upper=5)
+
+    sal6 = SAL.rolling(6, min_periods=2).mean()
+    sal6 = sal6.where(sal6 > 0)                        # the usual salary (mean of the last six months); 0 means unknown
+    f["sal_ratio_3m"] = to_accounts(recent_vs_prior(SAL))
+    f["sal_zero_6m"] = to_accounts((SAL <= 0).astype(float).where(SAL.notna()).rolling(6, min_periods=1).sum())
+    f["sal_min_ratio_6m"] = to_accounts(vs_prior("salary_credit").rolling(6, min_periods=1).min())
+    f["cash_ratio_3m"] = to_accounts(recent_vs_prior(CASH))
+    f["cash_max_ratio_6m"] = to_accounts(vs_prior("cash_withdrawn").rolling(6, min_periods=1).max())
+    f["cash_to_sal"] = to_accounts((CASH / sal6).clip(upper=5))
+    f["bal_to_sal"] = to_accounts((CBAL / sal6).clip(-5, 20))
+    f["bal_neg_6m"] = to_accounts((CBAL < 0).astype(float).where(CBAL.notna()).rolling(6, min_periods=1).sum())
+    f["bal_min_ratio_3m"] = to_accounts(vs_prior("end_balance").rolling(3, min_periods=1).min())
+    f["dsp_to_sal"] = to_accounts((DSP / sal6).clip(upper=5))
+    f["dcnt_ratio_3m"] = to_accounts(recent_vs_prior(DCNT))
+
+    # ---- I. affordability: the account next to the customer's usual salary (taken from customer_months) -----------
+    sal_acc = to_accounts(sal6)
+    f["debt_service"] = (DPD * 0 + info["installment"].astype(float).to_numpy()) / sal_acc
+    f["limit_to_sal"] = f["limit"] / sal_acc
+    f["bal_to_annual_sal"] = BAL / (sal_acc * 12)
+
+    # ---- A2/B2/C2. a closer look at the account itself (all backward-looking) --------------------------------------
+    f["dpd_1m_ago"], f["dpd_2m_ago"], f["dpd_3m_ago"] = DPD.shift(1), DPD.shift(2), DPD.shift(3)
+    f["dpd_mean_6m"] = DPD.rolling(6, min_periods=1).mean()
+    f["pay_ratio_min_6m"] = ratio.rolling(6, min_periods=1).min()
+    f["pay_ratio_mean_6m"] = ratio.rolling(6, min_periods=1).mean()
+    f["shortfall_sum_3m"] = (DUE - PAID).clip(lower=0).rolling(3, min_periods=1).sum()
+    f["unpaid_months_6m"] = ((PAID <= 0) & (DUE > 0)).astype(float).where(DUE.notna()).rolling(6, min_periods=1).sum()
+    f["balance_growth_6m"] = BAL / BAL.shift(6).where(lambda x: x > 0) - 1
+    f["util_change_3m"] = (BAL - BAL.shift(3)) / limit
+    f["due_to_balance"] = DUE / BAL.where(BAL > 0)
+    f["spend_to_limit"] = SPEND / limit
+    f["months_to_maturity"] = (DPD * 0 + info["tenor_months"].astype(float).to_numpy()) - f["account_age_months"]
 
     # ---- F. the customer's other accounts (same month only, so no future) -------------------------------------
     cu = am.merge(acc[["customer_id"]], left_on="account_id", right_index=True, how="left")

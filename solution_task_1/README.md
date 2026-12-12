@@ -1,6 +1,6 @@
 # solution_task_1/ : credit early warning (Task 1)
 
-The plan, implemented and tested on the practice simulation.
+The plan, implemented and tested on the real competition data.
 
 | File | What it is |
 |---|---|
@@ -15,27 +15,30 @@ The fraud half is in [../solution_task_2/](../solution_task_2).
 ## Run it
 
 Open the notebook with the Python environment that has pandas, scikit-learn and matplotlib and choose **Run All**
-(about 10 minutes on the real data). It needs the competition data in `simulation/gulfbank_ds_kit/data`. It ends with the kit's own
+(about 20 minutes on the real data). It needs the competition data in `simulation/gulfbank_ds_kit/data`. It ends with the kit's own
 local check (`tools/local_score.py`: accounts alive on 30 Nov 2025, model trained on snapshots up to 31 May 2025). The 14:00
 new-portfolio steps run only when a compatible folder is present in `simulation/new_portfolio_release/`, and are skipped otherwise.
 
 ## What it demonstrates
 
-- **Time-safe features:** 31 features in 8 groups, built from a month-by-account grid with backward-looking windows only.
+- **Time-safe features:** 58 features in 9 groups, built from a month-by-account grid with backward-looking windows only.
   Checked against plain loops, and by the **delete-later-rows test** (passes; a deliberately leaky feature fails it).
 - **An honest validation design:** every month-end is a training snapshot, but a snapshot `s` is allowed for validation
   snapshot `v` only if `s <= v - 6 months`; three validation snapshots; the official scorer; the bootstrap noise level.
 - **Evidence, not feelings:** simple floors, feature-group ablations, number of trees, early stopping, calibration repairs,
-  logistic benchmark, averaging, balance weighting. Most ideas are a tie inside the noise; isotonic calibration, 300 trees and
-  random row splits are the ones that visibly go wrong.
+  logistic benchmark, averaging, balance weighting. Cash-flow features are the group that matters most; more trees and
+  a deeper model help on the real data's size; calibration repairs, averaging and balance weighting do not.
 - **Robustness and shipping:** skill by product, segment and history length; the loss-error noise floor by portfolio
   size; the prediction script; the kit's checker; shuffled-row and removed-month tests; the 14:00 new-portfolio drill.
 
 ## Results on the real data (so you know what "normal" looks like)
 
-The kit's local check (30 Nov 2025 accounts, trained on snapshots up to 31 May 2025): score **0.579**, ranking skill 0.605, loss
-error 0.142. The figures written inside the notebook (floor 0.302, boosting 0.371, logistic 0.365, practice board 0.359) came
-from the older practice data and are refreshed by **Run All**. Re-measure everything on each new dataset.
+The kit's local check (30 Nov 2025 accounts, trained on snapshots up to 31 May 2025): score **0.631**, ranking skill 0.652, loss
+error 0.107. Mean score over the three validation folds: **0.650** (lateness-band floor 0.351, lateness-only boosting 0.433,
+logistic regression 0.537). Removing the cash-flow features costs 0.110, the largest by far. The first, smaller model
+(31 features, depth 3, 100 trees) scored 0.579 on the same local check and 0.597 on the portal's board. The loss error of a
+*perfect* model on a portfolio of this size is about 0.105, so calibration has little left to give. Re-measure everything on
+each new dataset.
 
 ## Using it on the real day
 
@@ -45,6 +48,6 @@ use different function names). Ask an organizer whether a helper module inside `
 
 ## Known limits
 
-- The practice default process is simpler than a real bank's, so feature values and tree counts are not targets.
-- Feature-group differences are mostly inside the noise: the real data may rank the groups differently.
+- Feature values and tree counts depend on the amount of data: the first, shallower settings were chosen on a much smaller dataset.
+- The board of the real test (June to November 2026) is the future; expect it to run lower, and its loss error higher, than the local check.
 - scikit-learn 1.9's boosting crashes on an all-missing training column (see plan Section 8); the notebook guards it.

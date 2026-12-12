@@ -15,8 +15,8 @@ What it does (the same official check as the solution notebook):
 Output: dashboard/data/fraud_data.js  (window.FRAUD_DATA = {...}), loaded by index.html with a plain <script> tag so
 the dashboard works by double-clicking index.html (no server, no internet).
 
-The data is the practice SIMULATION (synthetic), never real bank data. Fraud types are tagged from the labels for
-colouring only; they are not used by the model.
+The data is the competition data (the real files in simulation/gulfbank_ds_kit/data). Fraud types are tagged from the
+labels for colouring only; they are not used by the model.
 """
 import json
 import sys
@@ -37,8 +37,8 @@ import fraud_pipeline as fp   # noqa: E402
 
 OUT = ROOT / "dashboard" / "data" / "fraud_data.js"
 SPLIT = pd.Timestamp("2026-03-01")
-KMAX = 1000            # the slider goes from 0 to KMAX reviews
-TOP_PER_MODE = 2000    # every payment that any ranking puts in its top 2,000 is exported
+KMAX = 3000            # the slider goes from 0 to KMAX reviews (the official budget is about 1,340)
+TOP_PER_MODE = 3000    # every payment that any ranking puts in its top 3,000 is exported
 N_BULK = 9000          # plus a random sample of the remaining normal payments
 SEED = 7
 MODES = ["value", "prob", "amount"]
@@ -121,11 +121,12 @@ def main():
     perfect_curve = {"gain": np.round(perfect_gain[np.minimum(ks, n_fraud)], 2).tolist()}
 
     # ---- cross-check against the official scorer (so the dashboard cannot silently disagree with the portal) ----
-    off = ds_scoring.fraud_score(yv, scores["value"], amount)
+    off = ds_scoring.net_saved((scores["value"]).tolist(), yv.astype(int).tolist(), amount.tolist())
+    off_score = float(min(1.0, max(0.0, off["share"])))
     mine = curves["value"]["score"][K_off]
-    print(f"cross-check at official K={K_off}: ds_scoring {off.score:.4f} vs dashboard {mine:.4f}")
-    assert abs(off.score - mine) < 1e-3, "dashboard score disagrees with the official scoring code"
-    raw = ds_scoring.fraud_score(yv, p_model * amount, amount).score
+    print(f"cross-check at official K={K_off}: ds_scoring {off_score:.4f} (K={off['alerts']}) vs dashboard {mine:.4f}")
+    assert off["alerts"] == K_off and abs(off_score - mine) < 1e-3, "dashboard score disagrees with the official scoring code"
+    raw = ds_scoring.net_saved((p_model * amount).tolist(), yv.astype(int).tolist(), amount.tolist())["share"]
     print(f"(model without the rule safety net, p x amount: official-K score {raw:.4f})")
 
     # ---- which points to draw ---------------------------------------------------------------------------
@@ -165,7 +166,7 @@ def main():
         "n10": Xv["n_10m"].to_numpy()[idx].astype(int).tolist(),
         "dev_other": Xv["device_other_cards"].to_numpy()[idx].astype(int).tolist(),
         "ratio": r1(np.nan_to_num(Xv["amt_ratio_mean"].to_numpy(), nan=0.0)),
-        "ocn": Xv["n_other_country_2h"].to_numpy()[idx].astype(int).tolist(),
+        "rep": Xv["n_same_merch_amt"].to_numpy()[idx].astype(int).tolist(),
         "newc": Xv["new_country_60d"].to_numpy()[idx].astype(int).tolist(),
         "hasdev": Xv["has_device"].to_numpy()[idx].astype(int).tolist(),
         "ch": ch_code[idx].tolist(),
@@ -174,7 +175,7 @@ def main():
     payload = {
         "meta": {
             "title": "Fraud triage: how the model picks which payments to review",
-            "source": "Practice simulation (synthetic data, not real bank data)",
+            "source": "Competition data (the real data provided for the challenge)",
             "period": f"{dv.ts.min():%d %b %Y} to {dv.ts.max():%d %b %Y}",
             "days": float(np.ceil(days.max())),
             "trained_before": f"{SPLIT:%d %b %Y}",

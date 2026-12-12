@@ -246,8 +246,10 @@ function drawGain() {
   const L = 38, R = 8, T = 14, B = 34, pw = w - L - R, ph = h - T - B, ymax = M.fraud_kwd * 1.2;
   const X = (k) => L + (k / KMAX) * pw, Y = (v) => T + ph - (v / ymax) * ph;
   gctx.font = '10px -apple-system, Segoe UI, sans-serif'; gctx.fillStyle = '#93a0b8'; gctx.strokeStyle = 'rgba(255,255,255,.10)'; gctx.lineWidth = 1;
-  [0, 1000, 2000, 3000, 4000].filter((v) => v <= ymax).forEach((v) => { gctx.beginPath(); gctx.moveTo(L, Y(v)); gctx.lineTo(w - R, Y(v)); gctx.stroke(); gctx.textAlign = 'right'; gctx.fillText(fmt(v), L - 4, Y(v) + 3); });
-  [0, 250, 500, 750, 1000].forEach((k) => { gctx.textAlign = k === KMAX ? 'right' : 'center'; gctx.fillText(String(k), X(k) + (k === KMAX ? 2 : 0), h - 18); });
+  const niceStep = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+  const yStep = niceStep(ymax / 4);
+  for (let v = 0; v <= ymax; v += yStep) { gctx.beginPath(); gctx.moveTo(L, Y(v)); gctx.lineTo(w - R, Y(v)); gctx.stroke(); gctx.textAlign = 'right'; gctx.fillText(fmt(v), L - 4, Y(v) + 3); }
+  [0, 1, 2, 3, 4].map((q) => Math.round((q * KMAX) / 4)).forEach((k) => { gctx.textAlign = k === KMAX ? 'right' : 'center'; gctx.fillText(String(k), X(k) + (k === KMAX ? 2 : 0), h - 18); });
   const line = (arr, color, wd, dash) => { gctx.beginPath(); gctx.setLineDash(dash || []); gctx.strokeStyle = color; gctx.lineWidth = wd; arr.forEach((v, k) => (k ? gctx.lineTo(X(k), Y(v)) : gctx.moveTo(X(k), Y(v)))); gctx.stroke(); gctx.setLineDash([]); };
   line(DATA.perfect.gain, GCOL.perfect, 1.5, [4, 3]);
   MODES.filter((m) => m !== state.mode).forEach((m) => line(DATA.curves[m].caught_kwd, GCOL[m], 1.2));
@@ -316,7 +318,7 @@ function signs(i) {
   if (P.n10[i] >= 3) s.push(`${P.n10[i]} earlier payments on this card in the last 10 minutes`);
   if (P.dev_other[i] >= 1) s.push(`device already used on ${P.dev_other[i]} other card${P.dev_other[i] > 1 ? 's' : ''}`);
   if (P.ratio[i] >= 4) s.push(`amount is ${P.ratio[i].toFixed(1)}× this card's usual payment`);
-  if (P.ocn[i] >= 1) s.push(`${P.ocn[i]} payment${P.ocn[i] > 1 ? 's' : ''} from a different country in the last 2 hours`);
+  if (P.rep[i] >= 1) s.push(`same shop and same amount paid ${P.rep[i]} time${P.rep[i] > 1 ? 's' : ''} before (looks like a subscription: rarely fraud)`);
   if (P.newc[i]) s.push('country not used by this card in the last 60 days');
   if (P.hour[i] < 6) s.push('night-time payment (00:00 to 06:00)');
   if (P.ch[i] >= 2) s.push(`${CH[P.ch[i]]} channel`);
@@ -352,7 +354,7 @@ controls.addEventListener('change', () => { dirty = true; });
 // UI wiring
 // =====================================================================================================
 function setK(k, fromUser = true) { if (fromUser) stopSweep(); state.K = Math.max(0, Math.min(KMAX, Math.round(k))); refresh(); }
-$('kTight').textContent = M.k_tight; $('kOff').textContent = M.k_official;
+$('kTight').textContent = M.k_tight; $('kOff').textContent = M.k_official; $('kSlider').max = KMAX;
 $('kSlider').addEventListener('input', (e) => setK(+e.target.value));
 $('btnTight').onclick = () => setK(M.k_tight); $('btnOfficial').onclick = () => setK(M.k_official);
 function setMode(m) { state.mode = m; document.querySelectorAll('#modeBtns button').forEach((x) => x.classList.toggle('on', x.dataset.mode === m)); refresh(); }
