@@ -50,8 +50,9 @@ past. This "only the past" rule is specific to fraud, and it also applies on the
 
 2. **Build time-safe features from each card's own past**, using only `cumcount`, `cumsum`, `diff`,
    `shift`, or rolling windows computed on the **sorted** data, grouped by `account_id` (and optionally by
-   `device_id`/`merchant_id` for cross-card history). The starter gives one example
-   (`n_prev` = how many payments this card made before this one). Good ideas from the manual and slides:
+   `device_id`/`merchant_id` for cross-card history). The starter has no features and no model yet (its
+   `fraud_scores` function gives every transaction the same number, and is the place to put ours). Good ideas
+   from the manual and slides:
    - **Amount vs. the card's own history**: how does this amount compare to this card's recent average /
      max (z-score style, computed only from earlier rows)?
    - **Velocity**: number of payments on this card in the last hour / day (a burst of taps is suspicious —
@@ -85,12 +86,16 @@ past. This "only the past" rule is specific to fraud, and it also applies on the
    **expected money saved (`p_fraud × amount_kwd`)**. A very likely but tiny fraud may rank below a less
    certain but huge one, and that's correct behavior given the scoring rule.
 
-5. **Check your score locally** (no upload used):
+5. **Check your score locally** (no upload used). `python tools/local_score.py ids fraud` writes
+   `work/validation_fraud_ids.csv`: the labelled transactions from `kit.FRAUD_VALIDATION_START` (1 March 2026),
+   the same rows as `fcheck` above. Train only on transactions before that date, then:
    ```python
    v = pf * fcheck.amount_kwd
    pd.DataFrame({"txn_id": fcheck.txn_id, "p_fraud": v / (v + 1)}).to_csv("work/val_fraud.csv", index=False)
    !python tools/local_score.py fraud work/val_fraud.csv
    ```
+   It prints the score, how many frauds the top K caught, and the KWD saved, the review cost and the net, next to
+   what a perfect list would net.
    Note the `v / (v + 1)` trick: it squashes an unbounded KWD "value" into a 0–1-ish score **using only
    that one row's own value** — never the whole column's max/min, which would leak future information
    (see the caution below).

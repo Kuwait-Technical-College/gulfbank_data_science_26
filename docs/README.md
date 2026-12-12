@@ -52,7 +52,9 @@ truth. The real (hidden) 70% decides final placement. Chase your own local valid
 ## Where the real kit lives
 
 All of the above is about the **documentation/brief** we received ahead of time (`challenge_data/`).
-The actual coding kit (`gulfbank_ds_kit/`, with `data/`, `baseline/`, `tools/`, `work/`, `handover/`) only
-exists **inside the competition workspace**, which we open on the day via the portal
-(`portal-679543755904.me-central1.run.app`). These docs prepare us to use that kit effectively the moment
-it's available — there is nothing to install locally beforehand.
+The actual coding kit (`gulfbank_ds_kit/`, with `data/`, `baseline/`, `tools/`, `work/`, `handover/`) is
+what we use **inside the competition workspace**, which we open on the day via the portal
+(`portal-679543755904.me-central1.run.app`). A local copy, with the real data, is in
+[../simulation/gulfbank_ds_kit/](../simulation/gulfbank_ds_kit), so we can rehearse the same commands on our own
+computer (`python tools/check_setup.py`, `local_score.py`, `check_handover.py`). The workspace itself is where the
+final `handover/` code must run.

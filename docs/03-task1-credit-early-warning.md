@@ -62,16 +62,18 @@ Returns one row per (snapshot, account):
 | `exposure_kwd` | The balance at the snapshot (used later for loss scoring) |
 
 **Suggested honest train/validation split** (used by the starter notebook): train on snapshots up to
-**2025-05-31**, validate on **2025-11-30** (a month-end the model has never trained on). This mimics the
-real test (a never-seen future period) so your local score is trustworthy.
+**2025-05-31** (`kit.CREDIT_VALIDATION_TRAIN_LAST`), validate on **2025-11-30**
+(`kit.CREDIT_VALIDATION_SNAPSHOT`, a month-end the model has never trained on; `kit.credit_validation(DATA)`
+returns exactly those accounts and what they did next). This mimics the real test (a never-seen future period)
+so your local score is trustworthy.
 
 ## Step-by-step build (mirrors the manual's C1–C8)
 
 1. **Load data.** `account_months`, `accounts` (indexed by `account_id`), and the sorted list of all
    month-ends.
-2. **Write a feature function `features(snap)`** that only looks at `month_end <= snap`. The starter gives
-   one example feature (`dpd_max_6m` = worst DPD in the trailing 6 months) — building more good features
-   is the main lever we control. Ideas from the manual and slides:
+2. **Write a feature function `features(snap)`** that only looks at `month_end <= snap`. The starter has no
+   features and no model yet (its `credit_scores` function gives every account the same number, and is the place to
+   put ours) — building good features is the main lever we control. Ideas from the manual and slides:
    - **Lateness level & trend**: current `dpd`, max `dpd` in last 3/6 months, is it rising month over
      month?
    - **Payment behavior**: `paid / due` ratio, how many recent months had `paid < due`.
@@ -97,8 +99,12 @@ real test (a never-seen future period) so your local score is trustworthy.
 6. **Run the official local scorer** (does the exact same math the portal uses, with calibration and loss
    error included, **without using an upload**):
    ```bash
+   python tools/local_score.py ids credit                  # writes work/validation_credit_ids.csv (the accounts to score)
+   # predict p_default for exactly those accounts and save account_id,p_default as work/val_credit.csv
    python tools/local_score.py credit work/val_credit.csv
    ```
+   It prints the score, the ranking skill, the loss error, and the expected versus the real loss in KWD.
+   (`python tools/validate_submission.py work/val_credit.csv --validation` checks the format of such a file.)
 7. **Retrain on *all* snapshots** (not just the ones before the holdout — now that we've validated the
    approach, use every row we have) and predict on the real test set at **31 May 2026** for the accounts
    in `credit_test_accounts.csv`.

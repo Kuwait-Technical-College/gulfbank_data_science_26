@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gulf Bank Datathon 2026 - Data Science Track</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/theme/white.css">
+  <style>
+    :root { --navy: #1a3f7a; --red: #c8332f; --green: #3a7d4f; --muted: #5a6478; }
+    .reveal { font-size: 30px; }
+    .reveal h1, .reveal h2, .reveal h3 { color: var(--navy); text-transform: none; }
+    .reveal h2 { font-size: 1.5em; }
+    .reveal .kicker { color: var(--red); font-weight: 700; letter-spacing: .12em; font-size: .6em; text-transform: uppercase; }
+    .reveal .muted { color: var(--muted); }
+    .reveal .cols { display: flex; gap: 1.2em; text-align: left; }
+    .reveal .card { flex: 1; background: #f3f6fb; border-radius: 10px; padding: .7em 1em; }
+    .reveal .card.bad { background: #fbeeee; }
+    .reveal .card.good { background: #edf6f0; }
+    .reveal img.diagram { max-height: 520px; width: auto; box-shadow: none; border: none; }
+    .reveal ul { display: block; }
+    .reveal .todo { background: #fff6d6; border: 2px dashed #d9b400; border-radius: 8px; padding: .4em .8em; font-size: .7em; }
+    .reveal table { font-size: .75em; }
+  </style>
+</head>
+<body>
+<div class="reveal">
+  <div class="slides">
+
+    <!-- 1. Title -->
+    <section>
+      <p class="kicker">Gulf Bank Datathon 2026 &middot; Data Science Track</p>
+      <h1>Two leaks, one data science team</h1>
+      <p class="muted">Credit early warning &amp; fraud triage</p>
+      <p class="todo">TODO: team name and members</p>
+    </section>
+
+    <!-- 2. Business framing -->
+    <section>
+      <p class="kicker">The business side</p>
+      <h2>Where a bank loses money</h2>
+      <div class="cols">
+        <div class="card bad">
+          <h3>Leak 1: customers who stop paying</h3>
+          <p>Spot trouble <b>six months early</b>, so the bank can call, offer a payment plan or lower a limit before the loss.</p>
+        </div>
+        <div class="card bad">
+          <h3>Leak 2: fraud</h3>
+          <p>The fraud team can review only <b>0.5%</b> of card payments. Which ones save the most money?</p>
+        </div>
+      </div>
+      <aside class="notes">Judges are bankers: accurate, safe, explainable. Say that early.</aside>
+    </section>
+
+    <!-- 3. The data -->
+    <section>
+      <p class="kicker">The data</p>
+      <h2>How the files connect</h2>
+      <img class="diagram" src="../docs/images/data-flow-diagram.png" alt="Data flow from raw files to the two models and their submissions">
+      <aside class="notes">
+        30,000 customers, 31,952 loans and cards, about 1.3M card payments. Credit has no label file, so we
+        build labels from the payment history. Fraud has labels up to 31 May 2026.
+      </aside>
+    </section>
+
+    <!-- 4. Task 1 -->
+    <section>
+      <p class="kicker">Task 1 &middot; Credit early warning</p>
+      <h2>Predict the chance an account hits 90+ days late</h2>
+      <ul>
+        <li class="fragment">No label file: we <b>build labels from the past</b></li>
+        <li class="fragment">Pick a past month-end, look six months ahead: did it default?</li>
+        <li class="fragment">Features use <b>only data up to that month-end</b></li>
+        <li class="fragment">Output must be an honest probability: 0.03 means about 3 in 100</li>
+      </ul>
+      <p class="todo">TODO: our strongest features and why they make business sense</p>
+    </section>
+
+    <!-- 4b. Task 1 explainer video (30 s, narrated) -->
+    <section>
+      <p class="kicker">Task 1 &middot; In 30 seconds</p>
+      <video controls preload="auto" poster="media/credit-early-warning-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
+        <source src="media/credit-early-warning-explainer.mp4" type="video/mp4">
+      </video>
+      <aside class="notes">
+        Narrated explainer, 30 seconds, audio on. Press play on the video; click it to pause.
+        Script: A loan rarely fails overnight. Months before a missed payment, the warning signs are already in
+        the data. Our model studies each account's last six months and predicts the chance it falls ninety days
+        behind within the next six. The result is an honest probability for every account, so the bank can call
+        early, offer a payment plan, and set aside the right amount before a loss happens.
+      </aside>
+    </section>
+
+    <!-- 5. Task 2 -->
+    <section>
+      <p class="kicker">Task 2 &middot; Fraud triage</p>
+      <h2>Rank by money saved, not only by fraud risk</h2>
+      <div class="cols">
+        <div class="card good">
+          <h3>Expected value</h3>
+          <p>score = P(fraud) &times; amount, because a 200 KWD fraud beats a 5 KWD one and each review costs 2 KWD</p>
+        </div>
+        <div class="card good">
+          <h3>Only the past</h3>
+          <p>Each payment is scored using that payment and <b>earlier</b> ones only, like a real-time decision</p>
+        </div>
+      </div>
+      <p class="todo">TODO: our strongest signals (velocity, new device, amount vs usual)</p>
+    </section>
+
+    <!-- 5b. Task 2 explainer video (30 s, narrated) -->
+    <section>
+      <p class="kicker">Task 2 &middot; In 30 seconds</p>
+      <video controls preload="auto" poster="media/fraud-triage-explainer-poster.jpg" style="max-height: 560px; border-radius: 10px;">
+        <source src="media/fraud-triage-explainer.mp4" type="video/mp4">
+      </video>
+      <aside class="notes">
+        Narrated explainer, 30 seconds, audio on. Press play on the video; click it to pause.
+        Script: The fraud team can review only half of one percent of card payments at two dinars each, so which
+        payments are really worth checking? We rank payments by chance of fraud times amount, using only what was
+        known at that moment: bursts of payments, new shops, and devices seen on other cards. That way a two
+        hundred dinar fraud outranks a five dinar one, and the team's few reviews save the most money, in real
+        time, as each payment arrives.
+      </aside>
+    </section>
+
+    <!-- 6. Validation -->
+    <section>
+      <p class="kicker">Trust</p>
+      <h2>We validate on our own data, not the board</h2>
+      <ul>
+        <li class="fragment">The board shows only 30% of the test set and can swing by luck</li>
+        <li class="fragment">Credit: train up to May 2025, check on Nov 2025</li>
+        <li class="fragment">Fraud: train before March 2026, check on the last three labelled months</li>
+        <li class="fragment">Leakage self-check: delete later transactions and confirm earlier scores do not change</li>
+      </ul>
+    </section>
+
+    <!-- 7. Robustness -->
+    <section>
+      <p class="kicker">Robustness</p>
+      <h2>A second portfolio, same code</h2>
+      <p>Different customers and a new kind of fraud. Our saved models and one <code>predict.py</code> run unchanged on both.</p>
+      <p class="muted">The lower of the two scores counts.</p>
+      <p class="todo">TODO: what we changed (or deliberately did not change) after the new portfolio arrived</p>
+    </section>
+
+    <!-- 8. Results -->
+    <section>
+      <p class="kicker">Results</p>
+      <h2>What we achieved</h2>
+      <table>
+        <thead><tr><th></th><th>Our local check</th><th>Original</th><th>New portfolio</th></tr></thead>
+        <tbody>
+          <tr><td>Credit</td><td>TODO</td><td>TODO</td><td>TODO</td></tr>
+          <tr><td>Fraud</td><td>TODO</td><td>TODO</td><td>TODO</td></tr>
+        </tbody>
+      </table>
+      <p class="todo">TODO: fill in after the event. Do not put practice-simulation scores here.</p>
+    </section>
+
+    <!-- 9. Bank-ready -->
+    <section>
+      <p class="kicker">For the bank</p>
+      <h2>Accurate, safe, explainable</h2>
+      <div class="cols">
+        <div class="card"><h3>Accurate</h3><p>Holds up on new data</p></div>
+        <div class="card"><h3>Safe</h3><p>No IDs as inputs, no future data, no outside data</p></div>
+        <div class="card"><h3>Explainable</h3><p>Top drivers per decision</p></div>
+      </div>
+      <p class="todo">TODO: one concrete example a regulator could follow</p>
+    </section>
+
+    <!-- 10. Close -->
+    <section>
+      <h2>Questions?</h2>
+      <p class="muted">Every team member can explain what we built and why.</p>
+    </section>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4/plugin/notes/notes.js"></script>
+<script>
+  Reveal.initialize({ hash: true, slideNumber: true, transition: 'fade', width: 1280, height: 720, plugins: [RevealNotes] });
+</script>
+</body>
+</html>

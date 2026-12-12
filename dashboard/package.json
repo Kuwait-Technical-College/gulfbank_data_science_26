@@ -1,0 +1,14 @@
+{
+  "name": "fraud-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "3D visualization of the fraud triage model (practice simulation data)",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=dist/app.js && node tools/stamp.mjs",
+    "watch": "esbuild src/main.js --bundle --format=iife --outfile=dist/app.js --watch"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "^0.170.0"
+  }
+}

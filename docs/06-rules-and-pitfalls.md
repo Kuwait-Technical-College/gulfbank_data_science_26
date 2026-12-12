@@ -97,10 +97,14 @@ judges only see a plain-language summary, they don't read raw code):
    fraud "only the past" check, run for real).
 3. Looks for ID values used as model inputs, outside data, or hard-coded/hand-typed answers.
 
-We can run checks 1 and 2 ourselves anytime with:
+We can run all three checks ourselves anytime (it runs `handover/predict.py` about three times, so allow a few
+minutes; `--quick` does only the first):
 ```bash
-python tools/check_handover.py
+python tools/check_handover.py --against work/credit_submission.csv work/fraud_submission.csv
 ```
+It prints **pass / concern / fail** in plain words for each step: **Replay** (same scores as the files we uploaded),
+**Later transactions** (scores of earlier payments must not change when later ones are removed) and **Reaction**
+(scores must follow the data when the data changes). The third check catches code that only looks up stored answers.
 **Code that doesn't run at all counts as an automatic fail.** "Hiding what the code does on purpose"
 (obfuscation) is itself against the rules — organizers decide on any disqualification, the AI only
 reports facts.

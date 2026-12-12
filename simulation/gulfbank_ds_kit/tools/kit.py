@@ -1,125 +1,101 @@
-"""
-kit.py -- helper functions for the Gulf Bank Datathon Data Science Track (practice simulation).
+"""Shared helpers for the kit tools and the baseline. Uses only pandas, numpy and the standard library.
 
-This mirrors the real competition kit's `kit` module as described in the participant manual:
-    import sys; sys.path.insert(0, "tools")
-    import kit
-    DATA = kit.data_dir()
-    am = kit.read(DATA, "account_months")
-    labels = kit.credit_labels(DATA, ["2025-03-31", "2025-11-30"])
-
-Nothing in here should be considered "the answer" -- it only does the bookkeeping the manual says the
-kit does for you (reading files, building credit labels from dpd history). Building features, training
-models, and writing submissions is still entirely up to you.
+Folders (relative to the kit root): data/ (read-only), tools/, baseline/, work/ (yours).
+On your own computer the data is the folder gulfbank_ds_data next to the kit folder. Set DS_DATA or DS_WORK to point somewhere else.
 """
 from __future__ import annotations
 
+import os
+import sys
 from pathlib import Path
-from typing import Iterable, Optional
 
+import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-KIT_ROOT = HERE.parent  # .../gulfbank_ds_kit
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import ds_scoring as S  # noqa: E402
+
+# Honest local checks. Train on data that ends before these, so the check looks like the real test.
+CREDIT_VALIDATION_SNAPSHOT = "2025-11-30"     # accounts at this month-end; outcomes are the next six month-ends (known)
+CREDIT_VALIDATION_TRAIN_LAST = "2025-05-31"   # last snapshot whose six months of outcomes are over before the validation snapshot
+FRAUD_VALIDATION_START = "2026-03-01"         # the last three labelled months; train on transactions before this date
+WINDOW = 6                                    # month-ends of follow-up for the credit label
+
+COLUMNS = {
+    "customers": ["customer_id", "age", "gender", "nationality", "employer_type", "monthly_salary", "segment", "tenure_years"],
+    "accounts": ["account_id", "customer_id", "product", "open_date", "principal_or_limit", "annual_rate", "tenor_months", "installment"],
+    "account_months": ["account_id", "month_end", "balance", "due", "paid", "spend", "dpd"],
+    "customer_months": ["customer_id", "month_end", "salary_credit", "end_balance", "debit_spend", "cash_withdrawn", "debit_count"],
+    "merchants": ["merchant_id", "category", "country"],
+    "transactions": ["txn_id", "account_id", "ts", "amount_kwd", "merchant_id", "channel", "country", "device_id"],
+    "fraud_train_labels": ["txn_id", "is_fraud"],
+    "credit_test_accounts": ["account_id"],
+    "fraud_test_ids": ["txn_id"],
+}
 
 
-def data_dir() -> Path:
-    """Where the read-only data lives. Mirrors the real kit: data/ next to this tools/ folder."""
-    d = KIT_ROOT / "data"
-    if not d.exists():
-        raise FileNotFoundError(
-            f"The data folder {d} does not exist. Are you running from inside gulfbank_ds_kit? "
-            f"Try: cd {KIT_ROOT}"
-        )
-    return d
+def data_dir(arg: str | None = None) -> Path:
+    """Where the data is: --data, then $DS_DATA, then data/ in the kit (the workspace), then the unzipped data download
+    (gulfbank_ds_data) next to the kit folder or inside it (your own computer)."""
+    if arg or os.environ.get("DS_DATA"):
+        return Path(arg or os.environ["DS_DATA"])
+    kit_root = HERE.parent
+    for p in (kit_root / "data", kit_root.parent / "gulfbank_ds_data", kit_root / "gulfbank_ds_data"):
+        if p.is_dir():
+            return p
+    return kit_root / "data"
 
 
 def work_dir() -> Path:
-    """Your own scratch space -- submissions should be written here before validating/uploading."""
-    d = KIT_ROOT / "work"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
+    p = Path(os.environ.get("DS_WORK") or HERE.parent / "work")
+    p.mkdir(parents=True, exist_ok=True)
+    return p
 
 
-def read(data: Path, name: str) -> pd.DataFrame:
-    """Read one of the data files by name, preferring the faster parquet copy if present."""
-    data = Path(data)
-    parquet_path = data / f"{name}.parquet"
-    csv_path = data / f"{name}.csv"
-    if parquet_path.exists():
-        df = pd.read_parquet(parquet_path)
-    elif csv_path.exists():
-        df = pd.read_csv(csv_path)
-    else:
-        raise FileNotFoundError(f"Could not find {name}.csv or {name}.parquet in {data}")
-    if "month_end" in df.columns:
-        df = df.copy()
-        df["month_end"] = pd.to_datetime(df["month_end"])
-    return df
+def read(data: Path, name: str, **kw) -> pd.DataFrame:
+    return pd.read_csv(Path(data) / f"{name}.csv", **kw)
 
 
-def _month_ends(am: pd.DataFrame) -> list:
-    return sorted(pd.to_datetime(am.month_end.unique()))
-
-
-def credit_labels(
-    data: Path,
-    snapshots: Iterable[str],
-    am: Optional[pd.DataFrame] = None,
-    horizon_months: int = 6,
-    default_dpd: int = 90,
-) -> pd.DataFrame:
-    """
-    Build credit early-warning labels the same way the real kit does.
-
-    For each snapshot month-end you give it:
-      - take every account that EXISTS at the snapshot and is NOT YET `default_dpd`+ days past due,
-      - look at the next `horizon_months` month-ends,
-      - default_6m = 1 if dpd ever reaches `default_dpd`+ in that window, else 0.
-
-    Returns one row per (snapshot, account) with columns:
-        snapshot, account_id, default_6m, exposure_kwd (the balance at the snapshot)
-
-    Raises a ValueError if a snapshot doesn't have `horizon_months` of future data available (exactly
-    like the real kit: you cannot label a snapshot too close to the end of history).
-    """
+def credit_labels(data: Path, snapshots, am: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Labels built the way the task states: for each snapshot, every account that exists and is not yet 90+ days past due,
+    and whether it is 90+ at any of the next six month-ends (a closed account counts as not late).
+    Columns: snapshot, account_id, default_6m, exposure_kwd (the balance at the snapshot)."""
     if am is None:
-        am = read(data, "account_months")
-    months = _month_ends(am)
-    out_frames = []
-
-    for snap_str in snapshots:
-        snap = pd.Timestamp(snap_str)
-        if snap not in months:
-            raise ValueError(f"{snap_str} is not a month-end present in account_months.month_end")
+        am = read(data, "account_months", usecols=["account_id", "month_end", "balance", "dpd"])
+    months = sorted(am["month_end"].unique())
+    dpd = am.pivot(index="account_id", columns="month_end", values="dpd").reindex(columns=months)
+    bal = am.pivot(index="account_id", columns="month_end", values="balance").reindex(columns=months)
+    parts = []
+    for snap in snapshots:
         t = months.index(snap)
-        if t + horizon_months >= len(months):
-            last_ok = months[len(months) - horizon_months - 1].date()
-            raise ValueError(
-                f"Snapshot {snap_str} needs {horizon_months} month-ends after it, but the data doesn't "
-                f"go far enough. The last usable snapshot is {last_ok}."
-            )
-
-        at_snap = am[am.month_end == snap]
-        eligible = at_snap.loc[at_snap.dpd < default_dpd, ["account_id", "balance"]].rename(
-            columns={"balance": "exposure_kwd"}
-        )
-
-        future_window = months[t + 1 : t + 1 + horizon_months]
-        future = am[am.month_end.isin(future_window) & am.account_id.isin(eligible.account_id)]
-        defaulted_ids = set(future.loc[future.dpd >= default_dpd, "account_id"])
-
-        eligible = eligible.copy()
-        eligible["snapshot"] = snap.date().isoformat()
-        eligible["default_6m"] = eligible.account_id.isin(defaulted_ids).astype(int)
-        out_frames.append(eligible[["snapshot", "account_id", "default_6m", "exposure_kwd"]])
-
-    return pd.concat(out_frames, ignore_index=True)
+        if t + WINDOW > len(months) - 1:
+            raise ValueError(f"{snap} has fewer than {WINDOW} month-ends of follow-up: its outcomes are not known yet")
+        now = dpd.iloc[:, t].to_numpy()
+        alive = np.flatnonzero(~np.isnan(now) & (now < 90))
+        ahead = np.nan_to_num(dpd.iloc[alive, t + 1:t + 1 + WINDOW].to_numpy(), nan=0.0)
+        parts.append(pd.DataFrame({"snapshot": snap, "account_id": dpd.index.to_numpy()[alive],
+                                   "default_6m": (ahead.max(axis=1) >= 90).astype(int),
+                                   "exposure_kwd": bal.iloc[alive, t].to_numpy()}))
+    return pd.concat(parts, ignore_index=True)
 
 
-def last_usable_credit_snapshot(data: Path, am: Optional[pd.DataFrame] = None, horizon_months: int = 6) -> str:
-    """Handy helper: what's the latest snapshot date you're allowed to build labels for?"""
-    if am is None:
-        am = read(data, "account_months")
-    months = _month_ends(am)
-    return months[len(months) - horizon_months - 1].date().isoformat()
+def credit_validation(data: Path) -> S.Truth:
+    """The local check for Task 1: the accounts alive at CREDIT_VALIDATION_SNAPSHOT and what they really did next."""
+    lab = credit_labels(data, [CREDIT_VALIDATION_SNAPSHOT])
+    owner = read(data, "accounts", usecols=["account_id", "customer_id"]).set_index("account_id").customer_id
+    n = len(lab)
+    return S.Truth(S.CREDIT, lab.account_id.tolist(), owner.reindex(lab.account_id).tolist(), lab.default_6m.tolist(),
+                   lab.exposure_kwd.tolist(), ["all"] * n)
+
+
+def fraud_validation(data: Path) -> S.Truth:
+    """The local check for Task 2: the labelled transactions from FRAUD_VALIDATION_START on."""
+    tx = read(data, "transactions", usecols=["txn_id", "account_id", "ts", "amount_kwd"])
+    lab = read(data, "fraud_train_labels")
+    t = tx.merge(lab, on="txn_id")
+    t = t[t.ts >= FRAUD_VALIDATION_START]
+    n = len(t)
+    return S.Truth(S.FRAUD, t.txn_id.tolist(), t.account_id.tolist(), t.is_fraud.astype(int).tolist(),
+                   t.amount_kwd.tolist(), ["all"] * n)

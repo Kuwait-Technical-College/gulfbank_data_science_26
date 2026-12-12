@@ -37,8 +37,8 @@ second screen during the event.
 | Folder | What it is |
 |---|---|
 | `data/` | Read-only data files (CSV + Parquet) |
-| `baseline/` | Starter notebook — loads data, writes a valid-but-zero-score submission, shows the format |
-| `tools/` | `check_setup.py`, `validate_submission.py`, `local_score.py`, `check_handover.py`, `kit.py`, `ds_scoring.py` |
+| `baseline/` | Starter notebook (`baseline.ipynb`, same code as `baseline.py`) — loads the data, shows how to build credit labels and score locally, and writes valid-but-zero-score files (every score the same) that prove the format works |
+| `tools/` | `check_setup.py`, `validate_submission.py`, `local_score.py`, `check_handover.py` (with its helper `handover_checks.py`), `kit.py`, `ds_scoring.py` |
 | `work/` | Our own scratch space — submissions get written here before download/upload |
 | `handover/` | Final `predict.py` + saved models go here before 16:00 |
 
@@ -51,6 +51,8 @@ second screen during the event.
    [04-task2-fraud-triage.md](04-task2-fraud-triage.md).
 4. **Always check locally before uploading** (no upload used, exact portal math):
    ```bash
+   python tools/local_score.py ids credit      # and: ids fraud. Writes the ids to predict in work/
+   # predict for those ids, save work/val_credit.csv and work/val_fraud.csv, then:
    python tools/local_score.py credit work/val_credit.csv
    python tools/local_score.py fraud work/val_fraud.csv
    ```
