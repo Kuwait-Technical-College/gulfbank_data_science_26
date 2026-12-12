@@ -8,6 +8,7 @@
     "start": "npm run server",
     "dev": "nodemon",
     "build": "node dashboard/build.mjs",
+    "build:slides": "node dashboard/tools/build-standalone.mjs",
     "build:watch": "node dashboard/build.mjs --watch"
   },
   "devDependencies": {

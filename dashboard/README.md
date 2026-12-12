@@ -22,11 +22,20 @@ npm install
 npm run server     # http://localhost:3000   (PORT=8080 npm run server to change the port)
 npm run dev        # the same, but nodemon rebuilds the bundle and restarts the server when server.js, views/ or src/ change
 npm run build      # bundles dashboard/src into dashboard/public/dist (only needed after changing src/)
+npm run build:slides   # writes presentation/index.html: the slides as ONE self-contained file (see below)
 ```
 
 `npm start` is an alias of `npm run server` (it is what DigitalOcean runs by default).
 Nothing needs to be built to run the site: the bundle (`public/dist/`) and the model data (`public/data/`) are committed.
 The server adds a content hash to every script, style and data URL (`?v=3fa91c2e`), so a browser never shows stale code or data after a deploy.
+
+### The slides as one file
+
+`presentation/index.html` is generated from `views/presentation.ejs`. reveal.js, the styles, the font and every image are inlined, so it opens
+from disk (double-click it). The three explainer videos are too big to inline: they are linked from the public GitHub repository
+(`raw.githubusercontent.com/.../main/dashboard/public/media/*.mp4`), so the videos need an internet connection and the repository must stay public. The
+"Open the dashboard" buttons point to the hosted site. Set `VIDEO_BASE` or `LIVE_BASE` when running the build to use other locations.
+Edit the slides in `views/presentation.ejs` and rebuild; do not edit the generated file by hand.
 
 ## Folders
 
