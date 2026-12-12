@@ -15,8 +15,9 @@ The fraud half is in [../solution_task_2/](../solution_task_2).
 ## Run it
 
 Open the notebook with the Python environment that has pandas, scikit-learn and matplotlib and choose **Run All**
-(about 1.5 minutes). It needs the practice data (`python ../simulation/generate_portfolio.py`). It "uploads" to the practice
-portal under its own team, `credit_solution_demo`, so it does not touch the fraud solution's team.
+(about 10 minutes on the real data). It needs the competition data in `simulation/gulfbank_ds_kit/data`. It ends with the kit's own
+local check (`tools/local_score.py`: accounts alive on 30 Nov 2025, model trained on snapshots up to 31 May 2025). The 14:00
+new-portfolio steps run only when a compatible folder is present in `simulation/new_portfolio_release/`, and are skipped otherwise.
 
 ## What it demonstrates
 
@@ -30,10 +31,11 @@ portal under its own team, `credit_solution_demo`, so it does not touch the frau
 - **Robustness and shipping:** skill by product, segment and history length; the loss-error noise floor by portfolio
   size; the prediction script; the kit's checker; shuffled-row and removed-month tests; the 14:00 new-portfolio drill.
 
-## Results on the practice data (so you know what "normal" looks like)
+## Results on the real data (so you know what "normal" looks like)
 
-Mean score over three validation folds: lateness-band floor **0.302**, boosting **0.371**, logistic regression 0.365.
-Practice portal board: **0.359** (new portfolio: 0.335). Real data will differ: re-measure everything.
+The kit's local check (30 Nov 2025 accounts, trained on snapshots up to 31 May 2025): score **0.579**, ranking skill 0.605, loss
+error 0.142. The figures written inside the notebook (floor 0.302, boosting 0.371, logistic 0.365, practice board 0.359) came
+from the older practice data and are refreshed by **Run All**. Re-measure everything on each new dataset.
 
 ## Using it on the real day
 
