@@ -18,6 +18,8 @@
     .reveal .card.bad { background: #fbeeee; }
     .reveal .card.good { background: #edf6f0; }
     .reveal img.diagram { max-height: 520px; width: auto; box-shadow: none; border: none; }
+    .reveal img.fit { max-width: 100%; height: auto; margin: .2em 0; box-shadow: none; border: none; }
+    .reveal .big { font-size: 1.1em; }
     .reveal ul { display: block; }
     .reveal .todo { background: #fff6d6; border: 2px dashed #d9b400; border-radius: 8px; padding: .4em .8em; font-size: .7em; }
     .reveal table { font-size: .75em; }
@@ -32,7 +34,7 @@
       <p class="kicker">Gulf Bank Datathon 2026 &middot; Data Science Track</p>
       <h1>Two leaks, one data science team</h1>
       <p class="muted">Credit early warning &amp; fraud triage</p>
-      <p class="todo">TODO: team name and members</p>
+      <p><b>Anas Najaa &middot; Ali Nama &middot; Hoor Hassan</b></p>
     </section>
 
     <!-- 2. Business framing -->
@@ -73,7 +75,6 @@
         <li class="fragment">Features use <b>only data up to that month-end</b></li>
         <li class="fragment">Output must be an honest probability: 0.03 means about 3 in 100</li>
       </ul>
-      <p class="todo">TODO: our strongest features and why they make business sense</p>
     </section>
 
     <!-- 4b. Task 1 explainer video (30 s, narrated) -->
@@ -112,6 +113,63 @@
       </aside>
     </section>
 
+    <!-- 4d. Task 1: what the data says -->
+    <section>
+      <p class="kicker">Task 1 &middot; What the data says</p>
+      <h2>Late today is the strongest warning, but it misses half the defaults</h2>
+      <img class="fit" src="media/credit-default-by-lateness.png" alt="Default rate by lateness band, where the defaults come from, and default rate by product and segment">
+      <p style="font-size: .8em;"><b>1.6%</b> of current accounts default, against <b>22%, 64% and 82%</b> of those 1-29, 30-59 and 60-89 days late.
+        Yet <b>47% of all defaults</b> come from accounts that were current at the snapshot.</p>
+      <aside class="notes">
+        Real competition data. Lateness alone can never find the 47% that are current today, so the customer's
+        cash flow and history are the only other place to look. Cards default a little more than loans, and
+        Mass-segment customers more than Priority.
+      </aside>
+    </section>
+
+    <!-- 4e. Task 1: what the model learns -->
+    <section>
+      <p class="kicker">Task 1 &middot; What the model learns</p>
+      <h2>Cash flow finds the accounts lateness cannot</h2>
+      <div class="cols" style="align-items: center;">
+        <div><img class="fit" src="media/credit-feature-groups.png" alt="Change in score when each feature group is removed; cash flow matters most"></div>
+        <div><img class="fit" src="media/credit-top-drivers.png" alt="Permutation importance: lateness today first, then other accounts late, balance next to salary"></div>
+      </div>
+      <p style="font-size: .8em;">58 features in 9 groups, all looking only backwards. Removing the cash-flow group costs <b>0.110</b> of score, about ten times the noise.
+        Among current accounts, future defaulters withdrew more cash, paid less than due more often and received a lower salary credit.</p>
+      <aside class="notes">
+        Left: drop one feature group at a time; the gold band is the noise level, so only cash flow, other
+        accounts and payment behaviour are real. Right: permutation importance on the November 2025 snapshot.
+        The honest story for the judges: lateness today is the best single predictor, and the model adds the
+        customer's cash-flow stress, their other accounts and their payment habits to find accounts that are
+        not late yet.
+      </aside>
+    </section>
+
+    <!-- 4f. Task 1: the evidence -->
+    <section>
+      <p class="kicker">Task 1 &middot; The evidence</p>
+      <h2>Every step had to beat a simple floor</h2>
+      <table>
+        <thead><tr><th>Approach</th><th>Score (mean of 3 honest folds)</th></tr></thead>
+        <tbody>
+          <tr><td>Default rate by lateness band</td><td>0.351</td></tr>
+          <tr><td>Boosted trees on lateness features only</td><td>0.433</td></tr>
+          <tr><td>Logistic regression, all features (easy-to-explain benchmark)</td><td>0.537</td></tr>
+          <tr><td><b>Our model: boosted trees, 58 features, 300 trees, depth 5</b></td><td><b>0.650</b></td></tr>
+        </tbody>
+      </table>
+      <p style="font-size: .8em;">On the original portfolio, scored the way the platform scores it (accounts alive on 30 Nov 2025, model trained only up to 31 May 2025):
+        <b>0.631</b> (ranking skill 0.652, loss error 0.107).</p>
+      <p class="muted" style="font-size: .7em;">A snapshot only trains a validation month if its six-month outcome window is already over. Calibration repairs, model averaging and balance weighting did not help, so we kept the raw probabilities.</p>
+      <aside class="notes">
+        Score combines ranking skill and loss error from the official scorer. The noise band is about plus or
+        minus 0.011 for the mean of three folds, so differences smaller than that are not real. Even a perfect
+        model has a loss error of about 0.105 on a portfolio this size, so calibration has little left to give.
+        The real test is the future (June to November 2026): expect the board to run a little lower than this original-portfolio score.
+      </aside>
+    </section>
+
     <!-- 5. Task 2 -->
     <section>
       <p class="kicker">Task 2 &middot; Fraud triage</p>
@@ -126,7 +184,6 @@
           <p>Each payment is scored using that payment and <b>earlier</b> ones only, like a real-time decision</p>
         </div>
       </div>
-      <p class="todo">TODO: our strongest signals (velocity, new device, amount vs usual)</p>
     </section>
 
     <!-- 5b. Task 2 explainer video (30 s, narrated) -->
@@ -145,13 +202,60 @@
       </aside>
     </section>
 
+    <!-- 5c. Task 2: how a payment gets its score -->
+    <section>
+      <p class="kicker">Task 2 &middot; How a payment gets its score</p>
+      <h2>Signals a fraud analyst would recognise</h2>
+      <div class="cols">
+        <div class="card good">
+          <h3>Unusual for this card</h3>
+          <p>Amount against the card's own history and its limit, and against similar customers and shops</p>
+        </div>
+        <div class="card good">
+          <h3>Sudden activity</h3>
+          <p>Payments in the last 10 minutes, hour and day, and time since the previous one</p>
+        </div>
+        <div class="card good">
+          <h3>Something new</h3>
+          <p>A new shop, country or device, and a device already used on <b>other</b> cards</p>
+        </div>
+      </div>
+      <p style="font-size: .8em;">Boosted trees give P(fraud); we rank by <b>P &times; amount</b>. Two plain rules sit underneath as a safety net:
+        3+ payments within 10 minutes, and 3+ tiny payments within an hour (card testing).</p>
+      <aside class="notes">
+        Raw IDs (account, merchant, device) are used only to group rows, never as model inputs. A feature that
+        never fires on fraud in training cannot be learned, so card testing is a rule, not a model feature.
+        Score squashing: value / (value + 1), row by row, which the manual allows.
+      </aside>
+    </section>
+
+    <!-- 5d. Task 2: what we learned about the real data -->
+    <section>
+      <p class="kicker">Task 2 &middot; What we learned</p>
+      <h2>What the real data told us</h2>
+      <ul style="font-size: .85em;">
+        <li class="fragment"><b>Night matters:</b> about 25% of frauds happen between midnight and 6am, against about 3% of normal payments</li>
+        <li class="fragment"><b>Subscriptions are safe:</b> 0.3% of frauds repeat the same shop and amount, against 19% of normal payments, so repeats lower the score</li>
+        <li class="fragment"><b>Two rules were dropped:</b> a shared device (4.6% precise) and a big amount in a new country (7.4%) flagged too many normal payments and pushed real fraud down the list</li>
+        <li class="fragment"><b>Two rules kept:</b> a burst of payments (93% precise) and card testing (47%)</li>
+        <li class="fragment"><b>No cheating:</b> deleting later transactions or shuffling the rows changes no earlier score, and a deliberately leaky feature fails the same test</li>
+      </ul>
+      <p class="muted" style="font-size: .65em;">Practice-simulation scores are not shown: that fraud is much easier than the real thing.</p>
+      <aside class="notes">
+        Figures are from the solution_task_2 README (measured on the real data). The two later-transactions
+        tests are the same ones the organizers run in check_handover.py. In our rehearsal, hiding a whole fraud
+        type from training made the model fall sharply on it (device rings), and plain rules won back part of
+        the loss, which is why we keep a small, precise rule set instead of trusting the model alone.
+      </aside>
+    </section>
+
     <!-- 6. Validation -->
     <section>
       <p class="kicker">Trust</p>
       <h2>We validate on our own data, not the board</h2>
       <ul>
         <li class="fragment">The board shows only 30% of the test set and can swing by luck</li>
-        <li class="fragment">Credit: train up to May 2025, check on Nov 2025</li>
+        <li class="fragment">Credit: train up to May 2025, check on Nov 2025; a month only trains a check month if its six-month outcome window is already over</li>
         <li class="fragment">Fraud: train before March 2026, check on the last three labelled months</li>
         <li class="fragment">Leakage self-check: delete later transactions and confirm earlier scores do not change</li>
       </ul>
@@ -163,6 +267,7 @@
       <h2>A second portfolio, same code</h2>
       <p>Different customers and a new kind of fraud. Our saved models and one <code>predict.py</code> run unchanged on both.</p>
       <p class="muted">The lower of the two scores counts.</p>
+      <p style="font-size: .8em;">Rehearsed in advance: we hide one whole fraud type from training and test on it. The model can fall sharply on a trick it never saw, so we keep a few precise rules underneath it and read the top flagged payments by eye.</p>
       <p class="todo">TODO: what we changed (or deliberately did not change) after the new portfolio arrived</p>
     </section>
 
@@ -171,13 +276,13 @@
       <p class="kicker">Results</p>
       <h2>What we achieved</h2>
       <table>
-        <thead><tr><th></th><th>Our local check</th><th>Original</th><th>New portfolio</th></tr></thead>
+        <thead><tr><th></th><th>Original</th><th>New portfolio</th></tr></thead>
         <tbody>
-          <tr><td>Credit</td><td>TODO</td><td>TODO</td><td>TODO</td></tr>
-          <tr><td>Fraud</td><td>TODO</td><td>TODO</td><td>TODO</td></tr>
+          <tr><td>Credit</td><td><b>0.631</b> <span class="muted">(skill 0.652, loss error 0.107)</span></td><td>TODO</td></tr>
+          <tr><td>Fraud</td><td>TODO</td><td>TODO</td></tr>
         </tbody>
       </table>
-      <p class="todo">TODO: fill in after the event. Do not put practice-simulation scores here.</p>
+      <p class="todo">TODO: fill the rest in after the event (fraud score on the original portfolio, and the new-portfolio scores). Do not put practice-simulation scores here.</p>
     </section>
 
     <!-- 9. Bank-ready -->
@@ -185,9 +290,9 @@
       <p class="kicker">For the bank</p>
       <h2>Accurate, safe, explainable</h2>
       <div class="cols">
-        <div class="card"><h3>Accurate</h3><p>Holds up on new data</p></div>
-        <div class="card"><h3>Safe</h3><p>No IDs as inputs, no future data, no outside data</p></div>
-        <div class="card"><h3>Explainable</h3><p>Top drivers per decision</p></div>
+        <div class="card"><h3>Accurate</h3><p>Checked on later months whose outcomes the model never saw (credit score 0.631 on the original portfolio)</p></div>
+        <div class="card"><h3>Safe</h3><p>No IDs as inputs, no future data, no outside data; deleting later rows changes no earlier score</p></div>
+        <div class="card"><h3>Explainable</h3><p>Top drivers per decision: lateness first, then other accounts, salary and balance. A logistic benchmark shows the idea in plain terms</p></div>
       </div>
       <p class="todo">TODO: one concrete example a regulator could follow</p>
     </section>
