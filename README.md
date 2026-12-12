@@ -2,6 +2,8 @@
 
 Main repository: <https://github.com/Kuwait-Technical-College/gulfbank_data_science_26>
 
+Live dashboard (slides and the fraud and credit model dashboards): <https://plankton-app-bfiit.ondigitalocean.app/>
+
 Preparation material for the data science track: the challenge brief, guides, a practice simulation and worked
 solutions for both tasks.
 
