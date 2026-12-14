@@ -90,7 +90,7 @@ app.use((err, req, res, next) => {            // eslint-disable-line no-unused-v
 });
 
 const port = Number(process.env.PORT) || 3000;
-const server = app.listen(port, () => console.log(`Listening on http://localhost:${port}`));
+const server = app.listen(port, () => { console.log(`Listening on http://localhost:${port}`); explorer.warmUp(); });   // unpack the explorer database now, not at the first visit
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => server.close(() => process.exit(0)));
 }

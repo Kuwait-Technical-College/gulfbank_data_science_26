@@ -11,7 +11,9 @@ const { DATASETS, TABLES, columnsFor, tableName } = require('./explorer-schema.j
 const { where } = require('./explorer-query.js');
 
 const DB_FILE = path.join(__dirname, 'data', 'explorer.sqlite');
-const BUILDER = path.join(__dirname, 'tools', 'build-explorer-db.mjs');
+const PACK = path.join(__dirname, 'data', 'pack');
+// Prefer unpacking the committed database (seconds) over building it from the CSV files (about a minute on a small host)
+const BUILDER = path.join(__dirname, 'tools', fs.existsSync(PACK) && fs.readdirSync(PACK).length ? 'unpack-explorer-db.mjs' : 'build-explorer-db.mjs');
 const MAX_PAGE = 100;
 
 let db = null, build = null, counts = null, buildError = null;
@@ -147,4 +149,4 @@ router.get('/profile', async (req, res) => {
   }
 });
 
-module.exports = { router, startBuild };
+module.exports = { router, startBuild, warmUp: () => { if (!open()) startBuild(); } };

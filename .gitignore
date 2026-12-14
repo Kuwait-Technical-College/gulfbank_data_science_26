@@ -29,5 +29,7 @@ solution_task_1/artifacts/
 # participant manual (not for the public repo)
 challenge_data/participant_manual_data_science_track.md
 
-# data explorer database (built from the CSV files by npm run build:db)
-dashboard/data/
+# data explorer database: the unpacked file is ignored, the packed copy in dashboard/data/pack/ is committed (npm run pack:db)
+dashboard/data/explorer.sqlite
+dashboard/data/explorer.sqlite.building
+dashboard/data/explorer.slim.tmp

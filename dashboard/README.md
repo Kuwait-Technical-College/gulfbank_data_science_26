@@ -11,7 +11,7 @@ One Node.js server (Express + EJS) serves everything we show. The dashboards are
 | `/fraud` | **Fraud triage** (Task 2): which payments the model sends for review |
 | `/credit` | **Credit early warning** (Task 1): which accounts the model puts on a watch list |
 | `/features` | **Features explained**: every signal each model uses (68 + 1 fraud, 78 credit), grouped, with a plain-words meaning and a search box. `npm run check:features` checks the list against the two pipelines |
-| `/explorer` | **Data explorer**: every table of the original data and of the second portfolio in a MUI data grid. Paging, sorting and filtering run on the server, in a SQLite database built from the CSV files (`npm run build:db`, about 15 s and 600 MB, not committed). If the file is missing the server builds it on first use. Under the grid, a chart for every column follows the current filter (histograms, values, months, top values; card payments also have a fraud-rate view), and clicking a bar filters the table. Needs Node 22.13 or newer (`node:sqlite`) |
+| `/explorer` | **Data explorer**: every table of the original data and of the second portfolio in a MUI data grid. Paging, sorting and filtering run on the server, in a SQLite database. The database is committed in packed form (`dashboard/data/pack/`, 122 MB in two gzip parts, no indexes); when `explorer.sqlite` is missing the server unpacks it at start-up (about 6 s, then the indexes), so a deploy never has to build it. To change the data: `npm run build:db` (from the CSV files, about 15 s), `npm run pack:db`, commit `dashboard/data/pack/`. Without a pack the server builds from the CSV files instead. Under the grid, a chart for every column follows the current filter (histograms, values, months, top values; card payments also have a fraud-rate view), and clicking a bar filters the table. Needs Node 22.13 or newer (`node:sqlite`) |
 | `/journey` | **How it works in the bank**: a React Flow swimlane diagram for each model (fraud and credit), from the customer's action to the money saved, with a step-by-step *Walk through*. Numbers come from the same data files as the dashboards |
 | `/healthz` | Health check for the host (`{"ok":true}`) |
 
@@ -26,7 +26,8 @@ npm install
 npm run server     # http://localhost:3000   (PORT=8080 npm run server to change the port)
 npm run dev        # the same, but nodemon rebuilds the bundle and restarts the server when server.js, views/ or src/ change
 npm run build      # bundles dashboard/src into dashboard/public/dist (only needed after changing src/)
-npm run build:db      # builds dashboard/data/explorer.sqlite from the CSV files (the server also does this by itself)
+npm run build:db      # builds dashboard/data/explorer.sqlite from the CSV files
+npm run pack:db       # packs it into dashboard/data/pack/ (committed; the server unpacks it at start-up: npm run unpack:db does the same by hand)
 npm run build:slides   # writes presentation/index.html: the slides as ONE self-contained file (see below)
 ```
 

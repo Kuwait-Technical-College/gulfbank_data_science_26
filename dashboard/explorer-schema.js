@@ -98,4 +98,17 @@ const TABLES = {
 const columnsFor = (table, ds) => TABLES[table].columns.filter((c) => !c.only || c.only.includes(ds));
 const tableName = (ds, table) => `${ds}_${table}`;
 
-module.exports = { DATASETS, TABLES, columnsFor, tableName };
+// The secondary indexes (filtering and ordering stay fast). The packed database ships without them, to be smaller; unpack recreates them.
+function indexSql() {
+  const out = [];
+  for (const ds of Object.keys(DATASETS)) {
+    for (const t of Object.keys(TABLES)) {
+      const name = tableName(ds, t), cols = columnsFor(t, ds);
+      if (ds === 'main' && t === 'transactions') out.push(`CREATE INDEX ${name}_is_fraud ON ${name}(is_fraud)`);
+      for (const c of cols) if (c.index) out.push(`CREATE INDEX ${name}_${c.name} ON ${name}(${c.name})`);
+    }
+  }
+  return out;
+}
+
+module.exports = { DATASETS, TABLES, columnsFor, tableName, indexSql };
