@@ -28,3 +28,6 @@ solution_task_1/artifacts/
 
 # participant manual (not for the public repo)
 challenge_data/participant_manual_data_science_track.md
+
+# data explorer database (built from the CSV files by npm run build:db)
+dashboard/data/

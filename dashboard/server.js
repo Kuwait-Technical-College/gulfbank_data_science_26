@@ -5,6 +5,9 @@
 //   /dashboard  overview of both models (React + MUI single-page app, src/)
 //   /fraud      Task 2, fraud triage
 //   /credit     Task 1, credit early warning
+//   /features   every feature of both models in plain words
+//   /explorer   browse both data sets (SQLite, server-side paging, ordering and filtering)
+//   /journey    both models as a journey through the bank (React Flow)
 //   /healthz    health check for the host
 // Run from the repository root:  npm run server  (or npm run dev for auto-restart with nodemon).
 const crypto = require('node:crypto');
@@ -13,6 +16,8 @@ const path = require('node:path');
 
 const compression = require('compression');
 const express = require('express');
+
+const explorer = require('./explorer.js');
 
 const PUBLIC = path.join(__dirname, 'public');
 const REVEAL = path.dirname(require.resolve('reveal.js/package.json'));
@@ -46,6 +51,7 @@ app.use((req, res, next) => {
 });
 app.use(compression());
 
+app.use('/api/explorer', explorer.router);
 app.get('/healthz', (req, res) => res.json({ ok: true }));
 
 // Versioned URLs (?v=hash) never change, so they are cached for a year. Everything else is revalidated (ETag).
@@ -73,6 +79,9 @@ const SITE = 'Gulf Bank Datathon 2026';
 app.get('/dashboard', page('app', { title: `Overview | ${SITE}` }));
 app.get('/fraud', page('app', { title: `Fraud triage | ${SITE}` }));
 app.get('/credit', page('app', { title: `Credit early warning | ${SITE}` }));
+app.get('/features', page('app', { title: `Features explained | ${SITE}` }));
+app.get('/explorer', page('app', { title: `Data explorer | ${SITE}` }));
+app.get('/journey', page('app', { title: `How it works in the bank | ${SITE}` }));
 
 app.use((req, res) => res.status(404).render('404', { title: 'Page not found' }));
 app.use((err, req, res, next) => {            // eslint-disable-line no-unused-vars

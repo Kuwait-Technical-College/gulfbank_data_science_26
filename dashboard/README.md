@@ -10,6 +10,9 @@ One Node.js server (Express + EJS) serves everything we show. The dashboards are
 | `/dashboard` | **Overview** of both models: headline scores, gain curves and the comparison with simple baselines |
 | `/fraud` | **Fraud triage** (Task 2): which payments the model sends for review |
 | `/credit` | **Credit early warning** (Task 1): which accounts the model puts on a watch list |
+| `/features` | **Features explained**: every signal each model uses (68 + 1 fraud, 78 credit), grouped, with a plain-words meaning and a search box. `npm run check:features` checks the list against the two pipelines |
+| `/explorer` | **Data explorer**: every table of the original data and of the second portfolio in a MUI data grid. Paging, sorting and filtering run on the server, in a SQLite database built from the CSV files (`npm run build:db`, about 15 s and 600 MB, not committed). If the file is missing the server builds it on first use. Under the grid, a chart for every column follows the current filter (histograms, values, months, top values; card payments also have a fraud-rate view), and clicking a bar filters the table. Needs Node 22.13 or newer (`node:sqlite`) |
+| `/journey` | **How it works in the bank**: a React Flow swimlane diagram for each model (fraud and credit), from the customer's action to the money saved, with a step-by-step *Walk through*. Numbers come from the same data files as the dashboards |
 | `/healthz` | Health check for the host (`{"ok":true}`) |
 
 Every dashboard page has a **View presentation** button in the top bar (and a *Presentation* entry in the side menu); the slides link to both dashboards.
@@ -23,6 +26,7 @@ npm install
 npm run server     # http://localhost:3000   (PORT=8080 npm run server to change the port)
 npm run dev        # the same, but nodemon rebuilds the bundle and restarts the server when server.js, views/ or src/ change
 npm run build      # bundles dashboard/src into dashboard/public/dist (only needed after changing src/)
+npm run build:db      # builds dashboard/data/explorer.sqlite from the CSV files (the server also does this by itself)
 npm run build:slides   # writes presentation/index.html: the slides as ONE self-contained file (see below)
 ```
 
@@ -56,7 +60,7 @@ dashboard/
   tools/            Python exporters that retrain the models and write public/data/
 ```
 
-React, MUI, three.js and esbuild are build-time (dev) dependencies. The server itself needs only `express`, `ejs`, `compression`, `gsap` and `reveal.js`.
+React, MUI, React Flow (`@xyflow/react`), three.js and esbuild are build-time (dev) dependencies. The server itself needs only `express`, `ejs`, `compression`, `gsap` and `reveal.js`.
 
 ## Deploy on DigitalOcean
 
@@ -137,3 +141,7 @@ npm run build                              # only after changing dashboard/src (
 The exporters need the competition data in `simulation/gulfbank_ds_kit/data` and import `solution_task_2/fraud_pipeline.py` and `solution_task_1/credit_pipeline.py` (written by the two solution notebooks), so re-run them whenever a model changes.
 Slide and dashboard text quotes numbers from the exporters' output (`views/presentation.ejs`, `views/presentation-full.ejs`, the "About this chart" dialogs in `src/pages/`): update them too.
 `node_modules/` is git-ignored; `public/dist/` and `public/data/` are committed so the site works straight after `npm install`.
+
+## Logos
+
+`public/media/logos/`: `ktech.png` (the main logo: sidebar, favicon source, title slide and the corner of every slide), `coded.png` and `gulfbank.png` (cropped from the combined partner image). They sit on white tiles because the artwork has a white background. The standalone slides file inlines them like the charts.

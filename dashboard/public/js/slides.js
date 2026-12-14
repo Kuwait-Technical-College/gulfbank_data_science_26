@@ -64,6 +64,7 @@
         .to(next, { xPercent: 0, duration: 0.7, ease: 'power3.inOut' }, 0);
     } else done();
     current = n;
+    stage.classList.toggle('on-title', n === 0);
     gsap.set(next.querySelectorAll('.g-in'), { opacity: reduce ? 1 : 0 });
     tl = enter(next); countUps(next);
     gsap.to(barFill, { width: ((n + 1) / slides.length * 100) + '%', duration: 0.6, ease: 'power2.out' });

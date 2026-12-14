@@ -6,6 +6,9 @@ import Layout from './components/Layout.jsx';
 import theme from './theme.js';
 import CreditPage from './pages/Credit.jsx';
 import FraudPage from './pages/Fraud.jsx';
+import ExplorerPage from './pages/Explorer.jsx';
+import FeaturesPage from './pages/Features.jsx';
+import JourneyPage from './pages/Journey.jsx';
 import Overview from './pages/Overview.jsx';
 
 export default function App() {
@@ -18,6 +21,9 @@ export default function App() {
             <Route path="/dashboard" element={<Overview />} />
             <Route path="/fraud" element={<FraudPage />} />
             <Route path="/credit" element={<CreditPage />} />
+            <Route path="/explorer" element={<ExplorerPage />} />
+            <Route path="/features" element={<FeaturesPage />} />
+            <Route path="/journey" element={<JourneyPage />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </Layout>

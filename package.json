@@ -8,7 +8,9 @@
     "start": "npm run server",
     "dev": "nodemon",
     "build": "node dashboard/build.mjs",
+    "build:db": "node dashboard/tools/build-explorer-db.mjs",
     "build:slides": "node dashboard/tools/build-standalone.mjs",
+    "check:features": "node dashboard/tools/check_features.mjs",
     "build:watch": "node dashboard/build.mjs --watch"
   },
   "devDependencies": {
@@ -19,6 +21,7 @@
     "@mui/material": "^9.6.0",
     "@mui/x-charts": "^9.19.0",
     "@mui/x-data-grid": "^9.19.0",
+    "@xyflow/react": "^13.1.0",
     "esbuild": "^0.25.0",
     "nodemon": "^3.1.14",
     "react": "^19.3.1",
@@ -27,7 +30,7 @@
     "three": "^0.170.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "dependencies": {
     "compression": "^1.8.2",

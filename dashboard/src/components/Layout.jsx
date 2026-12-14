@@ -19,10 +19,12 @@ import { useTheme } from '@mui/material/styles';
 import CreditScoreOutlined from '@mui/icons-material/CreditScoreOutlined';
 import GitHub from '@mui/icons-material/GitHub';
 import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
+import RouteOutlined from '@mui/icons-material/RouteOutlined';
+import StorageOutlined from '@mui/icons-material/StorageOutlined';
+import ListAltOutlined from '@mui/icons-material/ListAltOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import SlideshowOutlined from '@mui/icons-material/SlideshowOutlined';
 import SpaceDashboardOutlined from '@mui/icons-material/SpaceDashboardOutlined';
-import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
 
 export const REPO_URL = 'https://github.com/Kuwait-Technical-College/gulfbank_data_science_26';
 const DRAWER = 256;
@@ -32,6 +34,9 @@ const NAV = [
   { to: '/dashboard', label: 'Overview', icon: <SpaceDashboardOutlined /> },
   { to: '/fraud', label: 'Fraud triage', icon: <GppMaybeOutlined /> },
   { to: '/credit', label: 'Credit early warning', icon: <CreditScoreOutlined /> },
+  { to: '/features', label: 'Features explained', icon: <ListAltOutlined /> },
+  { to: '/explorer', label: 'Data explorer', icon: <StorageOutlined /> },
+  { to: '/journey', label: 'How it works in the bank', icon: <RouteOutlined /> },
 ];
 
 const itemSx = {
@@ -45,13 +50,15 @@ const subheaderSx = { bgcolor: 'transparent', color: SIDEBAR.muted, fontSize: '0
 
 function Sidebar({ pathname, onNavigate }) {
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', bgcolor: SIDEBAR.bg, color: '#fff' }}>
-      <Box sx={{ px: 2.5, py: 2.25, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <Box sx={{ width: 38, height: 38, borderRadius: '10px', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: '0.95rem', background: 'linear-gradient(135deg,#2f6fc4,#1a3f7a)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.2)' }}>GB</Box>
-        <Box>
-          <Typography sx={{ fontWeight: 700, lineHeight: 1.2 }}>Gulf Bank</Typography>
-          <Typography variant="caption" sx={{ color: SIDEBAR.muted }}>Data Science Track</Typography>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflowY: 'auto', bgcolor: SIDEBAR.bg, color: '#fff' }}>
+      <Box sx={{ px: 2, pt: 2.25, pb: 2 }}>
+        <Box component="a" href="/dashboard" aria-label="Kuwait Technical College"
+          sx={{ display: 'block', bgcolor: '#fff', borderRadius: 2.5, px: 2, py: 1.25, boxShadow: '0 1px 0 rgba(255,255,255,0.2) inset' }}>
+          <Box component="img" src="/media/logos/ktech.png" alt="ktech, Kuwait Technical College" sx={{ display: 'block', width: '100%', maxWidth: 170, mx: 'auto', height: 'auto' }} />
         </Box>
+        <Typography variant="caption" sx={{ color: SIDEBAR.muted, display: 'block', mt: 1.25, textAlign: 'center', lineHeight: 1.4 }}>
+          Gulf Bank Datathon 2026<br />Data Science Track
+        </Typography>
       </Box>
       <Divider sx={{ borderColor: SIDEBAR.line }} />
 
@@ -76,14 +83,14 @@ function Sidebar({ pathname, onNavigate }) {
       </List>
 
       <Box sx={{ flex: 1 }} />
-      <Box sx={{ m: 1.5, p: 1.75, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.06)', border: `1px solid ${SIDEBAR.line}` }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-          <VerifiedUserOutlined sx={{ fontSize: 18, color: '#6fd39a' }} />
-          <Typography variant="subtitle2" sx={{ color: '#fff' }}>Competition data</Typography>
+      <Box sx={{ px: 2, pt: 1.5, pb: 2 }}>
+        <Box sx={{ display: 'grid', gap: 1 }}>
+          {[['coded', 'CODED'], ['gulfbank', 'Gulf Bank']].map(([f, name]) => (
+            <Box key={f} sx={{ bgcolor: '#fff', borderRadius: 2, px: 1.5, py: 0.75, display: 'grid', placeItems: 'center' }}>
+              <Box component="img" src={`/media/logos/${f}.png`} alt={name} sx={{ display: 'block', height: f === 'coded' ? 30 : 28, width: 'auto', maxWidth: '100%' }} />
+            </Box>
+          ))}
         </Box>
-        <Typography variant="caption" sx={{ color: SIDEBAR.muted, display: 'block', lineHeight: 1.5 }}>
-          Every number is a check on past data the models had not seen. The real test runs on June to November 2026.
-        </Typography>
       </Box>
     </Box>
   );
