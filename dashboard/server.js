@@ -6,6 +6,7 @@
 //   /fraud      Task 2, fraud triage
 //   /credit     Task 1, credit early warning
 //   /features   every feature of both models in plain words
+//   /models     both models explained: exact settings, and the libraries used, tried and left out
 //   /explorer   browse both data sets (SQLite, server-side paging, ordering and filtering)
 //   /journey    both models as a journey through the bank (React Flow)
 //   /healthz    health check for the host
@@ -80,6 +81,7 @@ app.get('/dashboard', page('app', { title: `Overview | ${SITE}` }));
 app.get('/fraud', page('app', { title: `Fraud triage | ${SITE}` }));
 app.get('/credit', page('app', { title: `Credit early warning | ${SITE}` }));
 app.get('/features', page('app', { title: `Features explained | ${SITE}` }));
+app.get('/models', page('app', { title: `Models explained | ${SITE}` }));
 app.get('/explorer', page('app', { title: `Data explorer | ${SITE}` }));
 app.get('/journey', page('app', { title: `How it works in the bank | ${SITE}` }));
 

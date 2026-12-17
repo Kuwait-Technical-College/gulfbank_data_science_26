@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -21,6 +22,7 @@ import Switch from '@mui/material/Switch';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import Close from '@mui/icons-material/Close';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import PlayArrow from '@mui/icons-material/PlayArrow';
@@ -198,8 +200,13 @@ function FraudDashboard({ model }) {
       <PageHeader
         title="Fraud triage"
         description="How the model picks which card payments the fraud team reviews. Every dot is a payment the model had never seen."
-        chips={[`Check period ${M.period}`, `${fmt(M.n_payments)} payments`, `${fmt(M.n_fraud)} frauds (${kwd(M.fraud_kwd)})`, `Trained before ${M.trained_before}`]}
-        actions={<Button variant="outlined" startIcon={<InfoOutlined />} onClick={() => setAbout(true)}>About this chart</Button>}
+        chips={[`Check period ${M.period}`, `${fmt(M.n_payments)} payments`, `${fmt(M.n_fraud)} frauds (${kwd(M.fraud_kwd)})`, `Trained before ${M.trained_before}`, 'Model: scikit-learn boosted trees']}
+        actions={(
+          <>
+            <Button component={Link} nativeButton={false} to="/models#fraud" variant="outlined" startIcon={<AccountTreeOutlined />}>Model details</Button>
+            <Button variant="outlined" startIcon={<InfoOutlined />} onClick={() => setAbout(true)}>About this chart</Button>
+          </>
+        )}
       />
 
       <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>

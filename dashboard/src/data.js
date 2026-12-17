@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 
-// The model data are plain script files written by dashboard/tools/export_*.py (window.FRAUD_DATA / window.CREDIT_DATA).
+// The model data are plain script files written by dashboard/tools/export_*.py (window.FRAUD_DATA / CREDIT_DATA / MODEL_INFO).
 // The page shell gives their versioned URLs in window.__DATA_URLS__; each file is fetched the first time a page needs it.
-const GLOBALS = { fraud: 'FRAUD_DATA', credit: 'CREDIT_DATA' };
-const FILES = { fraud: 'data/fraud_data.js', credit: 'data/credit_data.js' };
+const GLOBALS = { fraud: 'FRAUD_DATA', credit: 'CREDIT_DATA', models: 'MODEL_INFO' };
+const FILES = { fraud: 'data/fraud_data.js', credit: 'data/credit_data.js', models: 'data/model_info.js' };
+const EXPORTERS = { fraud: 'export_data.py', credit: 'export_credit.py', models: 'export_models.py' };
 const pending = {};
 
 export function loadDataset(name) {
@@ -17,7 +18,7 @@ export function loadDataset(name) {
       s.onload = () => (window[key] ? resolve(window[key]) : reject(new Error(`${FILES[name]} is empty`)));
       s.onerror = () => {
         delete pending[name];
-        reject(new Error(`${FILES[name]} could not be loaded. Run: python dashboard/tools/export_${name === 'fraud' ? 'data' : 'credit'}.py`));
+        reject(new Error(`${FILES[name]} could not be loaded. Run: python dashboard/tools/${EXPORTERS[name]}`));
       };
       document.head.appendChild(s);
     });

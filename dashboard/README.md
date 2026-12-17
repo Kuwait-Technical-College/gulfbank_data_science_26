@@ -11,6 +11,7 @@ One Node.js server (Express + EJS) serves everything we show. The dashboards are
 | `/fraud` | **Fraud triage** (Task 2): which payments the model sends for review |
 | `/credit` | **Credit early warning** (Task 1): which accounts the model puts on a watch list |
 | `/features` | **Features explained**: every signal each model uses (68 + 1 fraud, 78 credit), grouped, with a plain-words meaning and a search box. `npm run check:features` checks the list against the two pipelines |
+| `/models` | **Models explained**: how each model is built (scikit-learn `HistGradientBoostingClassifier` for both tasks; fraud is one model plus three safety-net rules, credit is three models averaged) with its exact settings, and a table of the libraries used, tried (CatBoost, isolation forest) and left out (LightGBM). The settings are read from the saved model files by `tools/export_models.py` (`/models#fraud` and `/models#credit` jump to a card); the scores in the table are copied from the notebooks (`src/journey/libraries.js`) |
 | `/explorer` | **Data explorer**: every table of the original data and of the second portfolio in a MUI data grid. Paging, sorting and filtering run on the server, in a SQLite database. The database is committed in packed form (`dashboard/data/pack/`, 122 MB in two gzip parts, no indexes); when `explorer.sqlite` is missing the server unpacks it at start-up (about 6 s, then the indexes), so a deploy never has to build it. To change the data: `npm run build:db` (from the CSV files, about 15 s), `npm run pack:db`, commit `dashboard/data/pack/`. Without a pack the server builds from the CSV files instead. Under the grid, a chart for every column follows the current filter (histograms, values, months, top values; card payments also have a fraud-rate view), and clicking a bar filters the table. Needs Node 22.13 or newer (`node:sqlite`) |
 | `/journey` | **How it works in the bank**: a React Flow swimlane diagram for each model (fraud and credit), from the customer's action to the money saved, with a step-by-step *Walk through*. Numbers come from the same data files as the dashboards |
 | `/healthz` | Health check for the host (`{"ok":true}`) |
@@ -52,13 +53,14 @@ dashboard/
   src/              React + MUI sources
     App.jsx, theme.js, data.js, format.js
     components/     Layout (top bar, side menu), KpiCard, Panel, GainChart, data grid, 3D canvas host ...
-    pages/          Overview.jsx, Fraud.jsx, Credit.jsx
+    pages/          Overview.jsx, Fraud.jsx, Credit.jsx, Features.jsx, Models.jsx, Explorer.jsx, Journey.jsx
+    journey/        text and diagrams as data: features.js, flows.js, libraries.js (libraries used, tried and left out)
     models/         numbers derived from the exported data (results for a budget, warning signs, table rows)
     three/          the shared 3D engine (Explorer.js) and the two scenes (fraudScene.js, creditScene.js)
   public/dist/      the bundle: app.js, app.css and the Inter font (built from src/, committed)
-  public/data/      fraud_data.js and credit_data.js (written by the exporters in tools/)
+  public/data/      fraud_data.js, credit_data.js and model_info.js (written by the exporters in tools/)
   public/css, js, media/   the slides (GSAP and reveal.js are served from node_modules at /vendor/gsap/ and /vendor/reveal/)
-  tools/            Python exporters that retrain the models and write public/data/
+  tools/            Python exporters that write public/data/ (export_data.py and export_credit.py retrain the models; export_models.py only reads the saved ones)
 ```
 
 React, MUI, React Flow (`@xyflow/react`), three.js and esbuild are build-time (dev) dependencies. The server itself needs only `express`, `ejs`, `compression`, `gsap` and `reveal.js`.
@@ -136,6 +138,7 @@ Example: `/credit#mode=late&k=1155&view=front`.
 ```bash
 python3 dashboard/tools/export_data.py     # retrains the fraud model and rewrites public/data/fraud_data.js (a few minutes)
 python3 dashboard/tools/export_credit.py   # retrains the credit model and rewrites public/data/credit_data.js (under 1 minute)
+python3 dashboard/tools/export_models.py   # reads the saved models in handover/models and rewrites public/data/model_info.js (seconds, nothing is trained)
 npm run build                              # only after changing dashboard/src (run from the repository root)
 ```
 

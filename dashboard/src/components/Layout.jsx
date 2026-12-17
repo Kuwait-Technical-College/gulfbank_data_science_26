@@ -20,6 +20,7 @@ import CreditScoreOutlined from '@mui/icons-material/CreditScoreOutlined';
 import GitHub from '@mui/icons-material/GitHub';
 import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
 import RouteOutlined from '@mui/icons-material/RouteOutlined';
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import StorageOutlined from '@mui/icons-material/StorageOutlined';
 import ListAltOutlined from '@mui/icons-material/ListAltOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -35,6 +36,7 @@ const NAV = [
   { to: '/fraud', label: 'Fraud triage', icon: <GppMaybeOutlined /> },
   { to: '/credit', label: 'Credit early warning', icon: <CreditScoreOutlined /> },
   { to: '/features', label: 'Features explained', icon: <ListAltOutlined /> },
+  { to: '/models', label: 'Models explained', icon: <AccountTreeOutlined /> },
   { to: '/explorer', label: 'Data explorer', icon: <StorageOutlined /> },
   { to: '/journey', label: 'How it works in the bank', icon: <RouteOutlined /> },
 ];

@@ -9,6 +9,7 @@ import FraudPage from './pages/Fraud.jsx';
 import ExplorerPage from './pages/Explorer.jsx';
 import FeaturesPage from './pages/Features.jsx';
 import JourneyPage from './pages/Journey.jsx';
+import ModelsPage from './pages/Models.jsx';
 import Overview from './pages/Overview.jsx';
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
             <Route path="/credit" element={<CreditPage />} />
             <Route path="/explorer" element={<ExplorerPage />} />
             <Route path="/features" element={<FeaturesPage />} />
+            <Route path="/models" element={<ModelsPage />} />
             <Route path="/journey" element={<JourneyPage />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>

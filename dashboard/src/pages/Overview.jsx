@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import MuiLink from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -161,6 +162,7 @@ function Overview({ fraud, credit }) {
           <li>The numbers are exact over all payments and accounts of the check and match the official scoring code. The dots in the 3D views are a sample used for drawing.</li>
           <li>The credit score is ranking skill reduced by the loss error: a model must rank accounts well <i>and</i> state honest KWD losses.</li>
           <li>The fraud score is the share of the best possible net saving that the review list achieves, with each review costing 2 KWD.</li>
+          <li>Both models are scikit-learn gradient-boosted trees: the fraud model is one model plus three safety-net rules, the credit model is three models averaged. <MuiLink component={Link} to="/models">Models explained</MuiLink> shows the exact settings and the libraries we tried or left out.</li>
         </Box>
       </Panel>
     </Stack>

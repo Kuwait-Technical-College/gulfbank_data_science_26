@@ -14,7 +14,7 @@
 <noscript>This dashboard needs JavaScript.</noscript>
 <script>
   // Versioned URLs of the model data; the app loads each file the first time a page needs it.
-  window.__DATA_URLS__ = { fraud: "<%= asset('data/fraud_data.js') %>", credit: "<%= asset('data/credit_data.js') %>" };
+  window.__DATA_URLS__ = { fraud: "<%= asset('data/fraud_data.js') %>", credit: "<%= asset('data/credit_data.js') %>", models: "<%= asset('data/model_info.js') %>" };
 </script>
 <script src="<%= asset('dist/app.js') %>"></script>
 </body>

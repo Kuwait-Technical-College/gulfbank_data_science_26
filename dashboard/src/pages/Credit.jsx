@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -22,6 +23,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { BarChart } from '@mui/x-charts/BarChart';
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import Close from '@mui/icons-material/Close';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import NotificationsActiveOutlined from '@mui/icons-material/NotificationsActiveOutlined';
@@ -202,8 +204,13 @@ function CreditDashboard({ model }) {
       <PageHeader
         title="Credit early warning"
         description="Which loans and cards are heading for 90+ days late? Every dot is an account the model had never seen."
-        chips={[`Snapshot ${M.snapshot}`, `Outcome window ${M.outcome_window}`, `${fmt(M.n_accounts)} accounts`, `${fmt(M.n_defaults)} defaults (${pct(M.default_rate)})`]}
-        actions={<Button variant="outlined" startIcon={<InfoOutlined />} onClick={() => setAbout(true)}>About this chart</Button>}
+        chips={[`Snapshot ${M.snapshot}`, `Outcome window ${M.outcome_window}`, `${fmt(M.n_accounts)} accounts`, `${fmt(M.n_defaults)} defaults (${pct(M.default_rate)})`, 'Model: scikit-learn boosted trees']}
+        actions={(
+          <>
+            <Button component={Link} nativeButton={false} to="/models#credit" variant="outlined" startIcon={<AccountTreeOutlined />}>Model details</Button>
+            <Button variant="outlined" startIcon={<InfoOutlined />} onClick={() => setAbout(true)}>About this chart</Button>
+          </>
+        )}
       />
 
       <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
