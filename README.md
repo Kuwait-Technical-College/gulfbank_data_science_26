@@ -18,6 +18,7 @@ solutions for both tasks.
 | [simulation/](simulation) | A local, offline practice copy of the competition workspace with synthetic data |
 | [solution_task_1/](solution_task_1) | Task 1 (credit early warning) solution |
 | [solution_task_2/](solution_task_2) | Task 2 (fraud triage) plan and worked solution |
+| [colab/](colab) | One notebook anyone can run in Google Colab: it trains both models, scores them with the organisers' scoring code and lets you change the settings |
 | [dashboard/](dashboard) | The site we present from (Node.js, Express): the slides, plus React + MUI dashboards for both models (overview, fraud triage and credit early warning, each with a 3D explorer) |
 | [external_best_practice_fraud.md](external_best_practice_fraud.md) | External best-practice review for fraud |
 
