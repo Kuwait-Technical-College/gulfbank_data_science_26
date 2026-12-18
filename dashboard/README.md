@@ -16,7 +16,7 @@ One Node.js server (Express + EJS) serves everything we show. The dashboards are
 | `/journey` | **How it works in the bank**: a React Flow swimlane diagram for each model (fraud and credit), from the customer's action to the money saved, with a step-by-step *Walk through*. Numbers come from the same data files as the dashboards |
 | `/healthz` | Health check for the host (`{"ok":true}`) |
 
-Every dashboard page has a **View presentation** button in the top bar (and a *Presentation* entry in the side menu); the slides link to both dashboards.
+Every dashboard page has a **View presentation** button in the top bar (and a *Presentation* entry in the side menu); the slides link to both dashboards. A **Try it in Colab** button and side-menu entry open `colab/gulfbank_try_it.ipynb` in Google Colab (`COLAB_URL` in `src/components/Layout.jsx`).
 
 ## Run it
 

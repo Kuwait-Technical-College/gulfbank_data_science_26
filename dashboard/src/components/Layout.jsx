@@ -19,6 +19,7 @@ import { useTheme } from '@mui/material/styles';
 import CreditScoreOutlined from '@mui/icons-material/CreditScoreOutlined';
 import GitHub from '@mui/icons-material/GitHub';
 import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
+import PlayCircleOutlined from '@mui/icons-material/PlayCircleOutlined';
 import RouteOutlined from '@mui/icons-material/RouteOutlined';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import StorageOutlined from '@mui/icons-material/StorageOutlined';
@@ -28,6 +29,7 @@ import SlideshowOutlined from '@mui/icons-material/SlideshowOutlined';
 import SpaceDashboardOutlined from '@mui/icons-material/SpaceDashboardOutlined';
 
 export const REPO_URL = 'https://github.com/Kuwait-Technical-College/gulfbank_data_science_26';
+export const COLAB_URL = 'https://colab.research.google.com/github/Kuwait-Technical-College/gulfbank_data_science_26/blob/main/colab/gulfbank_try_it.ipynb';
 const DRAWER = 256;
 const SIDEBAR = { bg: '#0b2545', text: 'rgba(255,255,255,0.74)', muted: 'rgba(255,255,255,0.5)', line: 'rgba(255,255,255,0.09)' };
 
@@ -78,6 +80,10 @@ function Sidebar({ pathname, onNavigate }) {
           <ListItemIcon><SlideshowOutlined /></ListItemIcon>
           <ListItemText primary="Presentation" />
         </ListItemButton>
+        <ListItemButton component="a" nativeButton={false} href={COLAB_URL} target="_blank" rel="noopener noreferrer" sx={itemSx}>
+          <ListItemIcon><PlayCircleOutlined /></ListItemIcon>
+          <ListItemText primary="Try it in Colab" />
+        </ListItemButton>
         <ListItemButton component="a" nativeButton={false} href={REPO_URL} target="_blank" rel="noopener noreferrer" sx={itemSx}>
           <ListItemIcon><GitHub /></ListItemIcon>
           <ListItemText primary="Source code" />
@@ -123,11 +129,19 @@ export default function Layout({ children }) {
           </Box>
           <Box sx={{ flex: 1 }} />
           {narrow ? (
-            <Tooltip title="View the presentation">
-              <IconButton component="a" href="/presentation" aria-label="View the presentation" color="primary"><SlideshowOutlined /></IconButton>
-            </Tooltip>
+            <>
+              <Tooltip title="Try it in Colab">
+                <IconButton component="a" href={COLAB_URL} target="_blank" rel="noopener noreferrer" aria-label="Try it in Colab" color="primary"><PlayCircleOutlined /></IconButton>
+              </Tooltip>
+              <Tooltip title="View the presentation">
+                <IconButton component="a" href="/presentation" aria-label="View the presentation" color="primary"><SlideshowOutlined /></IconButton>
+              </Tooltip>
+            </>
           ) : (
-            <Button component="a" href="/presentation" variant="contained" startIcon={<SlideshowOutlined />}>View presentation</Button>
+            <>
+              <Button component="a" href={COLAB_URL} target="_blank" rel="noopener noreferrer" variant="outlined" startIcon={<PlayCircleOutlined />}>Try it in Colab</Button>
+              <Button component="a" href="/presentation" variant="contained" startIcon={<SlideshowOutlined />}>View presentation</Button>
+            </>
           )}
         </Toolbar>
       </AppBar>
