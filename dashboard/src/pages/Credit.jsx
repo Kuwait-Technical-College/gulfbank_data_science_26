@@ -37,6 +37,7 @@ import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
 import BankGrid from '../components/BankGrid.jsx';
 import { PageError, PageLoading } from '../components/DataState.jsx';
 import ExplorerCanvas, { Legend } from '../components/ExplorerCanvas.jsx';
+import ExplainerVideo from '../components/ExplainerVideo.jsx';
 import Facts from '../components/Facts.jsx';
 import GainChart from '../components/GainChart.jsx';
 import KpiCard from '../components/KpiCard.jsx';
@@ -230,6 +231,15 @@ function CreditDashboard({ model }) {
           : <>Watching the top <b>{fmt(K)}</b> accounts ({(100 * res.share).toFixed(1)}%) catches <b>{fmt(res.caught)} of {fmt(M.n_defaults)}</b> defaults, {res.lift.toFixed(1)} times better than picking at random.
             {' '}<b>{fmt(res.current)}</b> of them were <b>current</b> today: {mode === 'model' ? 'lateness alone cannot see these, the cash-flow and payment signals can.' : 'a lateness-only list finds almost none of these.'}</>}
       </Alert>
+
+      <ExplainerVideo title="How the credit model works" subtitle="A 60-second explainer" seconds={60}
+        src="/media/credit-model-explainer.mp4" poster="/media/credit-model-explainer-poster.jpg"
+        points={[
+          'Lateness is the strongest warning, but nearly half of all defaults come from accounts that are current today.',
+          'The model reads cash flow instead: salary credits, cash withdrawals, short payments and trouble on other accounts.',
+          'Every account gets a probability of reaching 90+ days late within six months.',
+        ]}
+        note="The video was made earlier in the project. It mentions 58 signals, 300 trees and a score of about 0.65. The final model uses 78 signals and averages 3 models of 500 trees (see Models explained); the story is the same." />
 
       <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 360px', xl: 'minmax(0, 1fr) 390px' }, alignItems: 'start' }}>
         <Panel title="3D model explorer" subtitle="Every dot is an account the model never saw" flush

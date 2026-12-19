@@ -18,6 +18,8 @@ One Node.js server (Express + EJS) serves everything we show. The dashboards are
 
 Every dashboard page has a **View presentation** button in the top bar (and a *Presentation* entry in the side menu); the slides link to both dashboards. A **Try it in Colab** button and side-menu entry open `colab/gulfbank_try_it.ipynb` in Google Colab (`COLAB_URL` in `src/components/Layout.jsx`).
 
+The `/credit` and `/fraud` pages each embed an explainer video from `public/media/` (`src/components/ExplainerVideo.jsx`). The videos are AI-generated, and each panel says so with an *AI-generated* tag and a caption. The credit video was made before the final model, so its panel notes the older figures.
+
 ## Run it
 
 The `package.json` is at the **repository root**, so run everything from there:

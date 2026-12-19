@@ -36,6 +36,7 @@ import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
 import BankGrid from '../components/BankGrid.jsx';
 import { PageError, PageLoading } from '../components/DataState.jsx';
 import ExplorerCanvas, { Legend } from '../components/ExplorerCanvas.jsx';
+import ExplainerVideo from '../components/ExplainerVideo.jsx';
 import Facts from '../components/Facts.jsx';
 import GainChart from '../components/GainChart.jsx';
 import KpiCard from '../components/KpiCard.jsx';
@@ -226,6 +227,14 @@ function FraudDashboard({ model }) {
           : <>Reviewing the top <b>{fmt(K)}</b> of {fmt(M.n_payments)} payments ({(100 * res.share).toFixed(2)}%) catches <b>{fmt(res.caught)} of {fmt(M.n_fraud)}</b> frauds worth <b>{kwd(res.kwd)}</b>.
             Reviews cost {kwd(res.cost)}, so the team nets <b>{kwd(res.net)}</b>{res.perfectNet > 0 ? <> of the {kwd(res.perfectNet)} a perfect list would save</> : null}.</>}
       </Alert>
+
+      <ExplainerVideo title="How fraud triage works" subtitle="A 30-second explainer" seconds={30}
+        src="/media/fraud-triage-explainer.mp4" poster="/media/fraud-triage-explainer-poster.jpg"
+        points={[
+          'The fraud team can review only a tiny share of payments, at 2 KWD each.',
+          'Payments are ranked by chance of fraud times amount, so a big fraud outranks a small one.',
+          'Only what was known at that moment is used: bursts of payments, new shops and new devices.',
+        ]} />
 
       <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 360px', xl: 'minmax(0, 1fr) 390px' }, alignItems: 'start' }}>
         <Panel title="3D model explorer" subtitle="Every dot is a payment the model never saw" flush
